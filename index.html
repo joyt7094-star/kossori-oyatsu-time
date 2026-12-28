@@ -306,7 +306,7 @@
       </div>
     </footer>
     <!-- Bump this version on every update -->
-    <div class="absolute bottom-1 right-2 text-[9px] font-bold text-[#b89a76] select-none pointer-events-none">v1.8</div>
+    <div class="absolute bottom-1 right-2 text-[9px] font-bold text-[#b89a76] select-none pointer-events-none">v1.9</div>
   </div>
 
   <script>
@@ -378,23 +378,23 @@
         { id: 'default', name: 'いつもの犬', need: 0,
           body: '#f2c48d', head: '#f5ca95', ear: '#c98849', innerEar: '#e8b07d',
           chest: '#fff5e6', snout: '#fff6e8', tail: '#e0a96d',
-          earType: 'floppy', tailType: 'normal', scale: 1, headW: 44, bodyW: 84 },
+          earType: 'floppy', tailType: 'normal', scale: 1, headW: 50, bodyW: 94 },
         { id: 'pomeranian', name: 'ポメラニアン', need: 5000,
           body: '#f59a3c', head: '#f7a94b', ear: '#e8892b', innerEar: '#ffc98a',
           chest: '#ffd9a8', snout: '#ffe3bd', tail: '#f7a94b',
-          earType: 'pointySmall', tailType: 'fluffyCurl', scale: 1.02, headW: 42, bodyW: 92 },
+          earType: 'pointySmall', tailType: 'fluffyCurl', scale: 1.02, headW: 48, bodyW: 102 },
         { id: 'chihuahua', name: 'チワワ', need: 10000,
           body: '#f2d5a0', head: '#f6ddae', ear: '#e8bd7f', innerEar: '#f6c6c6',
           chest: '#fff6e6', snout: '#fff8ec', tail: '#e8bd7f',
-          earType: 'bigPointy', tailType: 'thin', scale: 0.88, headW: 40, bodyW: 72 },
+          earType: 'bigPointy', tailType: 'thin', scale: 0.9, headW: 46, bodyW: 82 },
         { id: 'french', name: 'フレブル', need: 15000,
           body: '#f0e0c8', head: '#f4e7d2', ear: '#e6cfae', innerEar: '#f6c6c6',
           chest: '#fffaf0', snout: '#e8d3b8', tail: '#e6cfae',
-          earType: 'bat', tailType: 'short', scale: 1.05, headW: 48, bodyW: 92 },
+          earType: 'bat', tailType: 'short', scale: 1.05, headW: 54, bodyW: 102 },
         { id: 'golden', name: 'ゴールデン', need: 20000,
           body: '#eeb254', head: '#f3bc62', ear: '#dda03f', innerEar: '#f3cd8a',
           chest: '#ffe1a8', snout: '#ffedc9', tail: '#eeb254',
-          earType: 'floppyLong', tailType: 'feathery', scale: 1.12, headW: 45, bodyW: 88 },
+          earType: 'floppyLong', tailType: 'feathery', scale: 1.1, headW: 51, bodyW: 98 },
       ];
       function updateTitleTotal() {
         const nb = BREEDS.find(b => state.totalScore < b.need);
@@ -925,7 +925,7 @@
         renderDressPreview(false);
         ui.dressGrid.innerHTML = '';
         for (const breed of BREEDS) {
-          const unlocked = state.totalScore >= breed.need;
+          const unlocked = state.totalScore >= breed.need || state.selectedBreed === breed.id;
           const selected = state.selectedBreed === breed.id;
           const card = document.createElement('button');
           card.type = 'button';
@@ -1537,12 +1537,12 @@
 
         // Body
         c.fillStyle = breed.body;
-        roundRectOn(c, -breed.bodyW / 2, 22, breed.bodyW, 72, 34);
+        roundRectOn(c, -breed.bodyW / 2, 24, breed.bodyW, 70, 36);
         if (breed.id === 'pomeranian') {
-          // Extra fluff around the body
+          // Extra fluff around the body and head
           c.beginPath();
-          for (const [fx, fy] of [[-40, 40], [-44, 62], [-36, 84], [40, 40], [44, 62], [36, 84], [-20, 92], [20, 92]]) {
-            c.arc(fx, fy, 14, 0, Math.PI * 2);
+          for (const [fx, fy] of [[-46, 42], [-50, 64], [-42, 86], [46, 42], [50, 64], [42, 86], [-22, 94], [22, 94], [-44, 6], [44, 6], [-38, -22], [38, -22]]) {
+            c.arc(fx, fy, 15, 0, Math.PI * 2);
           }
           c.fill();
         }
@@ -1550,7 +1550,13 @@
         // Chest fur
         c.fillStyle = breed.chest;
         c.beginPath();
-        c.ellipse(0, 48, 22, 24, 0, 0, Math.PI * 2);
+        c.ellipse(0, 56, 19, 22, 0, 0, Math.PI * 2);
+        c.fill();
+
+        // Front paws
+        c.beginPath();
+        c.ellipse(-22, 90, 14, 9, 0, 0, Math.PI * 2);
+        c.ellipse(22, 90, 14, 9, 0, 0, Math.PI * 2);
         c.fill();
 
         // Head (bobs when eating)
@@ -1564,23 +1570,23 @@
           const ry = breed.earType === 'floppyLong' ? 34 : 28;
           const ey = breed.earType === 'floppyLong' ? 8 : 2;
           c.beginPath();
-          c.ellipse(-40, ey, 16, ry, -0.35, 0, Math.PI * 2);
-          c.ellipse(40, ey, 16, ry, 0.35, 0, Math.PI * 2);
+          c.ellipse(-(breed.headW - 4), ey, 17, ry, -0.35, 0, Math.PI * 2);
+          c.ellipse(breed.headW - 4, ey, 17, ry, 0.35, 0, Math.PI * 2);
           c.fill();
         } else if (breed.earType === 'bat') {
           c.beginPath();
-          c.ellipse(-33, -30, 15, 27, -0.18, 0, Math.PI * 2);
-          c.ellipse(33, -30, 15, 27, 0.18, 0, Math.PI * 2);
+          c.ellipse(-38, -32, 16, 29, -0.18, 0, Math.PI * 2);
+          c.ellipse(38, -32, 16, 29, 0.18, 0, Math.PI * 2);
           c.fill();
           c.fillStyle = breed.innerEar;
           c.beginPath();
-          c.ellipse(-33, -30, 8, 18, -0.18, 0, Math.PI * 2);
-          c.ellipse(33, -30, 8, 18, 0.18, 0, Math.PI * 2);
+          c.ellipse(-38, -32, 9, 19, -0.18, 0, Math.PI * 2);
+          c.ellipse(38, -32, 9, 19, 0.18, 0, Math.PI * 2);
           c.fill();
         } else {
           // Pointy ears (small for Pomeranian, big for Chihuahua)
           const big = breed.earType === 'bigPointy';
-          const ex = big ? 30 : 25, ey = big ? -58 : -50, ew = big ? 17 : 13;
+          const ex = big ? 34 : 29, ey = big ? -64 : -54, ew = big ? 19 : 14;
           for (const s of [-1, 1]) {
             c.beginPath();
             c.moveTo(s * (ex - ew), -24);
