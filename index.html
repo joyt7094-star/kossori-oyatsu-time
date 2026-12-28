@@ -69,6 +69,16 @@
     .pop-bounce {
       animation: popBounce 0.22s ease-out;
     }
+    @keyframes snackFloat {
+      0%, 100% { transform: translateY(0) rotate(-4deg); }
+      50% { transform: translateY(-9px) rotate(5deg); }
+    }
+    @keyframes dogBob {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-5px); }
+    }
+    .snack-float { animation: snackFloat 2.6s ease-in-out infinite; display: inline-block; }
+    .dog-bob { animation: dogBob 2.2s ease-in-out infinite; }
 
     /* Canvas wrapper */
     #gameCanvas {
@@ -139,27 +149,71 @@
       </div>
 
       <!-- Title Overlay -->
-      <div id="titleOverlay" class="absolute inset-0 bg-[#fdf5e6]/80 backdrop-blur-[3px] flex flex-col items-center justify-center p-5 text-center z-20">
-        <div class="bg-white/95 rounded-3xl border-4 border-[#e5c9a1] shadow-2xl p-6 sm:p-8 max-w-sm w-full flex flex-col items-center gap-4">
-          <div class="text-5xl sm:text-6xl drop-shadow-sm select-none">🐶🍪</div>
-          <div>
-            <h1 class="text-2xl sm:text-3xl font-black text-[#5c3d22] tracking-tight">こっそりおやつタイム</h1>
-            <p class="text-xs sm:text-sm font-bold text-[#967353] mt-1">
-              飼い主が背を向けている間におやつをパクッ！<br />
-              振り返る前にサッと机の下に隠れよう
-            </p>
+      <div id="titleOverlay" class="absolute inset-0 bg-[#fdf5e6]/85 backdrop-blur-[3px] flex flex-col items-center justify-center p-5 text-center z-20">
+        <div class="flex flex-col items-center gap-3 max-w-sm w-full">
+          <!-- Illustration: mountain of snacks and the dog -->
+          <div class="relative w-72 h-52 select-none" aria-hidden="true">
+            <span class="snack-float absolute left-2 top-6 text-5xl" style="animation-delay:0s">🍩</span>
+            <span class="snack-float absolute right-2 top-4 text-5xl" style="animation-delay:.5s">🍰</span>
+            <span class="snack-float absolute left-10 top-0 text-4xl" style="animation-delay:1s">🧀</span>
+            <span class="snack-float absolute right-12 top-0 text-4xl" style="animation-delay:1.4s">🍪</span>
+            <svg class="dog-bob absolute left-1/2 top-8 -translate-x-1/2" width="150" height="130" viewBox="0 0 150 130">
+              <ellipse cx="22" cy="58" rx="17" ry="34" fill="#c98849" transform="rotate(-18 22 58)"/>
+              <ellipse cx="128" cy="58" rx="17" ry="34" fill="#c98849" transform="rotate(18 128 58)"/>
+              <ellipse cx="75" cy="62" rx="52" ry="46" fill="#f5ca95"/>
+              <ellipse cx="75" cy="82" rx="28" ry="21" fill="#fff6e8"/>
+              <circle cx="55" cy="54" r="7" fill="#332018"/>
+              <circle cx="95" cy="54" r="7" fill="#332018"/>
+              <circle cx="52" cy="51" r="2.6" fill="#ffffff"/>
+              <circle cx="92" cy="51" r="2.6" fill="#ffffff"/>
+              <ellipse cx="75" cy="74" rx="9" ry="7" fill="#3b241a"/>
+              <path d="M62 86 Q68 93 75 87 Q82 93 88 86" stroke="#4a2e20" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+              <circle cx="38" cy="74" r="8" fill="rgba(255,130,120,0.4)"/>
+              <circle cx="112" cy="74" r="8" fill="rgba(255,130,120,0.4)"/>
+            </svg>
+            <div class="absolute bottom-0 left-1/2 -translate-x-1/2 text-6xl tracking-[-0.35em]">🍪🍩🧀🍰🥩</div>
           </div>
-
-          <div class="w-full bg-[#faf1e3] rounded-2xl p-3 text-xs font-bold text-[#6e5034] flex flex-col gap-1.5 text-left border border-[#ecd9be]">
-            <div>👆 <b>長押し / スペースキー</b>：机の上で食べる</div>
-            <div>🙌 <b>離す</b>：机の下に隠れて知らんぷり</div>
-            <div>⚠️ <b>「？」が出たら注意！</b>「！」でアウト</div>
-            <div>⏱ <b>制限時間</b>は1ステージ1分！</div>
-          </div>
-
+          <h1 class="text-4xl sm:text-5xl font-black text-[#5c3d22] tracking-tight leading-tight drop-shadow-sm">こっそり<br />おやつタイム</h1>
           <button id="startBtn" type="button"
+            class="game-btn primary-btn w-full py-4 rounded-2xl text-white text-2xl font-black tracking-wide mt-2">
+            スタート！
+          </button>
+          <button id="howToBtn" type="button"
+            class="text-sm font-extrabold text-[#967353] underline underline-offset-4 py-1">
+            あそびかた
+          </button>
+        </div>
+      </div>
+
+      <!-- Rules Overlay -->
+      <div id="rulesOverlay" class="hidden absolute inset-0 bg-[#fdf5e6]/90 backdrop-blur-[3px] flex flex-col items-center justify-center p-5 text-center z-20">
+        <div class="bg-white/95 rounded-3xl border-4 border-[#e5c9a1] shadow-2xl p-6 max-w-sm w-full flex flex-col items-center gap-4">
+          <h2 class="text-2xl font-black text-[#5c3d22]">あそびかた</h2>
+          <div class="w-full flex flex-col gap-2.5 text-left">
+            <div class="flex items-center gap-3 bg-[#faf1e3] rounded-2xl p-3 border border-[#ecd9be]">
+              <span class="text-3xl">👆</span>
+              <div class="text-sm font-bold text-[#6e5034]"><b>長押し</b>で机の上でおやつを食べる</div>
+            </div>
+            <div class="flex items-center gap-3 bg-[#faf1e3] rounded-2xl p-3 border border-[#ecd9be]">
+              <span class="text-3xl">🙌</span>
+              <div class="text-sm font-bold text-[#6e5034]"><b>離す</b>と机の下に隠れて知らんぷり</div>
+            </div>
+            <div class="flex items-center gap-3 bg-[#faf1e3] rounded-2xl p-3 border border-[#ecd9be]">
+              <span class="text-3xl">⚠️</span>
+              <div class="text-sm font-bold text-[#6e5034]">飼い主の<b>「？」</b>が出たら注意！<b>「！」</b>でアウト</div>
+            </div>
+            <div class="flex items-center gap-3 bg-[#faf1e3] rounded-2xl p-3 border border-[#ecd9be]">
+              <span class="text-3xl">⏱</span>
+              <div class="text-sm font-bold text-[#6e5034]">制限時間は<b>1ステージ1分</b>。全部食べたら次のテーブルへ！</div>
+            </div>
+          </div>
+          <button id="rulesStartBtn" type="button"
             class="game-btn primary-btn w-full py-3.5 rounded-2xl text-white text-xl font-black tracking-wide">
             スタート！
+          </button>
+          <button id="rulesBackBtn" type="button"
+            class="text-sm font-extrabold text-[#967353] underline underline-offset-4 py-1">
+            もどる
           </button>
         </div>
       </div>
@@ -244,6 +298,10 @@
         eatBtn: document.getElementById('eatBtn'),
         eatFooter: document.getElementById('eatFooter'),
         startBtn: document.getElementById('startBtn'),
+        howToBtn: document.getElementById('howToBtn'),
+        rulesOverlay: document.getElementById('rulesOverlay'),
+        rulesStartBtn: document.getElementById('rulesStartBtn'),
+        rulesBackBtn: document.getElementById('rulesBackBtn'),
         retryBtn: document.getElementById('retryBtn'),
         titleBtn: document.getElementById('titleBtn'),
         titleOverlay: document.getElementById('titleOverlay'),
@@ -261,6 +319,7 @@
       };
 
       const HIGH_SCORE_KEY = 'kossori_oyatsu_highscore_v1';
+      const PLAYED_KEY = 'kossori_oyatsu_played_v1';
 
       // Snack catalog with bite duration (seconds), score, and drawing style
       const SNACKS = [
@@ -563,7 +622,9 @@
 
         startLevel(1);
 
+        localStorage.setItem(PLAYED_KEY, '1');
         ui.titleOverlay.classList.add('hidden');
+        ui.rulesOverlay.classList.add('hidden');
         ui.gameOverOverlay.classList.add('hidden');
         setEatVisible(true);
         ui.levelClearToast.classList.add('hidden');
@@ -637,6 +698,7 @@
         state.guiltyTimer = 0;
         ui.eatBtn.classList.remove('pressed');
         ui.gameOverOverlay.classList.add('hidden');
+        ui.rulesOverlay.classList.add('hidden');
         ui.levelClearToast.classList.add('hidden');
         ui.titleOverlay.classList.remove('hidden');
         setEatVisible(false);
@@ -686,7 +748,24 @@
       // ============================================================
       // 7. Input Listeners (Keyboard + Mouse + Touch)
       // ============================================================
-      ui.startBtn.addEventListener('click', startGame);
+      function onTitleStart() {
+        if (localStorage.getItem(PLAYED_KEY)) {
+          startGame();
+        } else {
+          ui.titleOverlay.classList.add('hidden');
+          ui.rulesOverlay.classList.remove('hidden');
+        }
+      }
+      ui.startBtn.addEventListener('click', onTitleStart);
+      ui.howToBtn.addEventListener('click', () => {
+        ui.titleOverlay.classList.add('hidden');
+        ui.rulesOverlay.classList.remove('hidden');
+      });
+      ui.rulesStartBtn.addEventListener('click', startGame);
+      ui.rulesBackBtn.addEventListener('click', () => {
+        ui.rulesOverlay.classList.add('hidden');
+        ui.titleOverlay.classList.remove('hidden');
+      });
       ui.retryBtn.addEventListener('click', startGame);
       ui.titleBtn.addEventListener('click', goToTitle);
 
@@ -715,7 +794,13 @@
       window.addEventListener('keydown', (e) => {
         if (e.code === 'Space' && !e.repeat) {
           e.preventDefault();
-          if (state.phase === PHASE.TITLE || state.phase === PHASE.GAME_OVER) {
+          if (state.phase === PHASE.TITLE) {
+            if (!ui.rulesOverlay.classList.contains('hidden')) {
+              startGame();
+            } else {
+              onTitleStart();
+            }
+          } else if (state.phase === PHASE.GAME_OVER) {
             startGame();
           } else {
             setHolding(true);
