@@ -94,7 +94,7 @@
   <div class="relative w-full max-w-2xl h-full max-h-[820px] flex flex-col gap-2 sm:gap-3">
 
     <!-- Top HUD Bar -->
-    <header class="flex items-center justify-between bg-white/85 backdrop-blur-sm rounded-2xl px-3 sm:px-4 py-2 shadow-md border-2 border-[#e3cfb5]">
+    <header id="hudHeader" class="hidden items-center justify-between bg-white/85 backdrop-blur-sm rounded-2xl px-3 sm:px-4 py-2 shadow-md border-2 border-[#e3cfb5]">
       <div class="flex items-center gap-2 sm:gap-3">
         <button id="quitBtn" type="button" aria-label="途中でやめる"
           class="hidden w-8 h-8 rounded-full bg-[#f7ecdb] hover:bg-[#efe0c8] border border-[#dec8aa] items-center justify-center text-sm font-black text-[#967353] transition active:scale-90">
@@ -306,7 +306,7 @@
       </div>
     </footer>
     <!-- Bump this version on every update -->
-    <div class="absolute bottom-1 right-2 text-[9px] font-bold text-[#b89a76] select-none pointer-events-none">v1.9</div>
+    <div class="absolute bottom-1 right-2 text-[9px] font-bold text-[#b89a76] select-none pointer-events-none">v1.10</div>
   </div>
 
   <script>
@@ -365,6 +365,7 @@
         dressPreviewName: document.getElementById('dressPreviewName'),
         dressPreviewWrap: document.getElementById('dressPreviewWrap'),
         dressHearts: document.getElementById('dressHearts'),
+        hudHeader: document.getElementById('hudHeader'),
       };
 
       const HIGH_SCORE_KEY = 'kossori_oyatsu_highscore_v1';
@@ -698,6 +699,8 @@
         ui.eatFooter.classList.toggle('flex', visible);
         ui.quitBtn.classList.toggle('hidden', !visible);
         ui.quitBtn.classList.toggle('flex', visible);
+        ui.hudHeader.classList.toggle('hidden', !visible);
+        ui.hudHeader.classList.toggle('flex', visible);
         requestAnimationFrame(resizeCanvas);
       }
 
