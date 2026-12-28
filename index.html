@@ -1,0 +1,1340 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>こっそりおやつタイム</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Rounded Japanese Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800;900&display=swap" rel="stylesheet" />
+
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      touch-action: manipulation;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', 'Rounded Mplus 1c', sans-serif;
+      background: linear-gradient(180deg, #f7efe2 0%, #eadbc5 100%);
+      color: #4a3525;
+    }
+
+    /* Cozy button styling */
+    .game-btn {
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.15s ease;
+    }
+    .game-btn:active, .game-btn.pressed {
+      transform: translateY(5px) scale(0.98);
+    }
+
+    /* Eat button tactile press */
+    .eat-btn {
+      background: linear-gradient(180deg, #ffb443 0%, #f08a18 100%);
+      box-shadow: 0 7px 0 #b85d08, 0 12px 24px rgba(130, 70, 10, 0.28);
+      border: 3px solid #fff3db;
+    }
+    .eat-btn:active, .eat-btn.pressed {
+      background: linear-gradient(180deg, #ffa326 0%, #e0760c 100%);
+      box-shadow: 0 2px 0 #b85d08, 0 4px 10px rgba(130, 70, 10, 0.25);
+    }
+
+    /* Start / Retry button */
+    .primary-btn {
+      background: linear-gradient(180deg, #ff7e5f 0%, #eb5335 100%);
+      box-shadow: 0 6px 0 #b5341c, 0 12px 20px rgba(181, 52, 28, 0.25);
+      border: 3px solid #ffe8e0;
+    }
+    .primary-btn:active {
+      box-shadow: 0 2px 0 #b5341c, 0 4px 10px rgba(181, 52, 28, 0.2);
+    }
+
+    /* Subtle pulse for warning badge */
+    @keyframes popBounce {
+      0% { transform: scale(0.8); }
+      60% { transform: scale(1.12); }
+      100% { transform: scale(1); }
+    }
+    .pop-bounce {
+      animation: popBounce 0.22s ease-out;
+    }
+
+    /* Canvas wrapper */
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-center p-2 sm:p-4">
+
+  <!-- Main Game Shell -->
+  <div class="relative w-full max-w-2xl h-full max-h-[820px] flex flex-col gap-2 sm:gap-3">
+
+    <!-- Top HUD Bar -->
+    <header class="flex items-center justify-between bg-white/85 backdrop-blur-sm rounded-2xl px-3 sm:px-4 py-2 shadow-md border-2 border-[#e3cfb5]">
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Hearts -->
+        <div id="heartsDisplay" class="flex items-center gap-1 text-lg sm:text-xl" aria-label="ライフ">
+          <span>❤️</span><span>❤️</span><span>❤️</span>
+        </div>
+        <!-- Level Badge -->
+        <div class="bg-[#fff1d6] border border-[#f2c88b] text-[#9a5710] font-extrabold text-xs sm:text-sm px-2.5 py-1 rounded-full">
+          Lv.<span id="levelValue">1</span>
+        </div>
+      </div>
+
+      <!-- Status Pill -->
+      <div id="statusBadge" class="font-black text-xs sm:text-sm px-3 py-1 rounded-full border-2 transition-colors duration-150 bg-[#e8f8ec] border-[#7fd196] text-[#227a3d]">
+        セーフ
+      </div>
+
+      <!-- Score & Mute -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <div class="text-right leading-tight">
+          <div class="text-[10px] font-bold text-[#9a7b5c]">スコア</div>
+          <div id="scoreValue" class="text-sm sm:text-base font-black text-[#4a3525] tabular-nums">0</div>
+        </div>
+        <button id="muteBtn" type="button" aria-label="サウンド切替"
+          class="w-9 h-9 rounded-full bg-[#f7ecdb] hover:bg-[#efe0c8] border border-[#dec8aa] flex items-center justify-center text-base transition active:scale-90">
+          🔊
+        </button>
+      </div>
+    </header>
+
+    <!-- Game Stage Container -->
+    <main class="relative flex-1 min-h-0 w-full rounded-3xl overflow-hidden shadow-xl border-4 border-[#d6be9c] bg-[#fdf6ea]">
+      <canvas id="gameCanvas"></canvas>
+
+      <!-- Snack Name & Progress Chip (floating top-left inside canvas) -->
+      <div id="snackHud" class="hidden absolute top-3 left-3 bg-white/90 backdrop-blur-sm border-2 border-[#e9d5b8] rounded-2xl px-3 py-1.5 shadow-sm flex items-center gap-2 pointer-events-none">
+        <span id="snackEmoji" class="text-xl">🍪</span>
+        <div>
+          <div id="snackName" class="text-xs font-extrabold text-[#5c4028] leading-none">クッキー</div>
+          <div class="w-24 sm:w-28 h-2.5 bg-[#f0e2ce] rounded-full overflow-hidden mt-1 border border-[#dfcaa9]">
+            <div id="snackBar" class="h-full bg-gradient-to-r from-[#ffbd4a] to-[#ff7d3b] rounded-full transition-all duration-75" style="width: 0%;"></div>
+          </div>
+        </div>
+        <span id="plateCount" class="text-xs font-extrabold text-[#9a7b5c] pl-1">1/3</span>
+      </div>
+
+      <!-- High Score Badge (floating top-right inside canvas) -->
+      <div class="absolute top-3 right-3 bg-white/80 backdrop-blur-sm border border-[#e3cfb5] rounded-full px-2.5 py-1 text-[11px] font-extrabold text-[#8a6a4b] pointer-events-none">
+        BEST <span id="highScoreValue" class="tabular-nums">0</span>
+      </div>
+
+      <!-- Title Overlay -->
+      <div id="titleOverlay" class="absolute inset-0 bg-[#fdf5e6]/80 backdrop-blur-[3px] flex flex-col items-center justify-center p-5 text-center z-20">
+        <div class="bg-white/95 rounded-3xl border-4 border-[#e5c9a1] shadow-2xl p-6 sm:p-8 max-w-sm w-full flex flex-col items-center gap-4">
+          <div class="text-5xl sm:text-6xl drop-shadow-sm select-none">🐶🍪</div>
+          <div>
+            <h1 class="text-2xl sm:text-3xl font-black text-[#5c3d22] tracking-tight">こっそりおやつタイム</h1>
+            <p class="text-xs sm:text-sm font-bold text-[#967353] mt-1">
+              飼い主が背を向けている間におやつをパクッ！<br />
+              振り返る前にサッと机の下に隠れよう
+            </p>
+          </div>
+
+          <div class="w-full bg-[#faf1e3] rounded-2xl p-3 text-xs font-bold text-[#6e5034] flex flex-col gap-1.5 text-left border border-[#ecd9be]">
+            <div>👆 <b>長押し / スペースキー</b>：机の上で食べる</div>
+            <div>🙌 <b>離す</b>：机の下に隠れて知らんぷり</div>
+            <div>⚠️ <b>「？」が出たら注意！</b>「！」でアウト</div>
+          </div>
+
+          <button id="startBtn" type="button"
+            class="game-btn primary-btn w-full py-3.5 rounded-2xl text-white text-xl font-black tracking-wide">
+            スタート！
+          </button>
+        </div>
+      </div>
+
+      <!-- Game Over Overlay -->
+      <div id="gameOverOverlay" class="hidden absolute inset-0 bg-[#3a2315]/55 backdrop-blur-[3px] flex flex-col items-center justify-center p-5 text-center z-20">
+        <div class="bg-white rounded-3xl border-4 border-[#f2c4a8] shadow-2xl p-6 sm:p-8 max-w-sm w-full flex flex-col items-center gap-4 pop-bounce">
+          <div class="text-5xl">💦🐶</div>
+          <div>
+            <h2 class="text-2xl sm:text-3xl font-black text-[#c94127]">バレちゃった！</h2>
+            <p id="newRecordBadge" class="hidden mt-1 inline-block bg-[#fff0c4] text-[#b36b00] border border-[#f5c75d] text-xs font-black px-2.5 py-0.5 rounded-full">
+              🎉 ハイスコア更新！
+            </p>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 w-full">
+            <div class="bg-[#faf2e6] rounded-2xl p-2.5 border border-[#e8d5bb]">
+              <div class="text-[10px] font-bold text-[#9a7b5c]">スコア</div>
+              <div id="finalScore" class="text-lg font-black text-[#4a3525] tabular-nums">0</div>
+            </div>
+            <div class="bg-[#faf2e6] rounded-2xl p-2.5 border border-[#e8d5bb]">
+              <div class="text-[10px] font-bold text-[#9a7b5c]">おやつ</div>
+              <div id="finalSnacks" class="text-lg font-black text-[#4a3525] tabular-nums">0</div>
+            </div>
+            <div class="bg-[#faf2e6] rounded-2xl p-2.5 border border-[#e8d5bb]">
+              <div class="text-[10px] font-bold text-[#9a7b5c]">到達Lv</div>
+              <div id="finalLevel" class="text-lg font-black text-[#4a3525] tabular-nums">1</div>
+            </div>
+          </div>
+
+          <button id="retryBtn" type="button"
+            class="game-btn primary-btn w-full py-3.5 rounded-2xl text-white text-xl font-black tracking-wide">
+            もう一回！
+          </button>
+        </div>
+      </div>
+
+      <!-- Level Clear Banner (brief toast) -->
+      <div id="levelClearToast" class="hidden absolute inset-x-0 top-1/4 flex justify-center pointer-events-none z-10">
+        <div class="bg-[#fff7e0] border-4 border-[#f5b642] text-[#a35a00] font-black text-xl sm:text-2xl px-6 py-2.5 rounded-full shadow-lg pop-bounce">
+          完食！次のテーブルへ 🎉
+        </div>
+      </div>
+    </main>
+
+    <!-- Bottom Control Area -->
+    <footer class="flex flex-col items-center gap-1 pb-1">
+      <button id="eatBtn" type="button"
+        class="game-btn eat-btn w-full py-4 sm:py-5 rounded-2xl text-white font-black text-lg sm:text-xl tracking-wide flex items-center justify-center gap-2 cursor-pointer">
+        <span>🍪</span>
+        <span>長押しで食べる！</span>
+      </button>
+      <div class="text-[11px] font-bold text-[#8c6f52]">
+        PCはスペースキー / 画面タップ・クリック長押しでもOK
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // ============================================================
+      // 1. DOM Elements & Constants
+      // ============================================================
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+
+      const ui = {
+        hearts: document.getElementById('heartsDisplay'),
+        level: document.getElementById('levelValue'),
+        score: document.getElementById('scoreValue'),
+        highScore: document.getElementById('highScoreValue'),
+        statusBadge: document.getElementById('statusBadge'),
+        muteBtn: document.getElementById('muteBtn'),
+        eatBtn: document.getElementById('eatBtn'),
+        startBtn: document.getElementById('startBtn'),
+        retryBtn: document.getElementById('retryBtn'),
+        titleOverlay: document.getElementById('titleOverlay'),
+        gameOverOverlay: document.getElementById('gameOverOverlay'),
+        levelClearToast: document.getElementById('levelClearToast'),
+        snackHud: document.getElementById('snackHud'),
+        snackEmoji: document.getElementById('snackEmoji'),
+        snackName: document.getElementById('snackName'),
+        snackBar: document.getElementById('snackBar'),
+        plateCount: document.getElementById('plateCount'),
+        finalScore: document.getElementById('finalScore'),
+        finalSnacks: document.getElementById('finalSnacks'),
+        finalLevel: document.getElementById('finalLevel'),
+        newRecordBadge: document.getElementById('newRecordBadge'),
+      };
+
+      const HIGH_SCORE_KEY = 'kossori_oyatsu_highscore_v1';
+
+      // Snack catalog with bite duration (seconds), score, and drawing style
+      const SNACKS = [
+        { id: 'cookie', name: 'クッキー', emoji: '🍪', duration: 1.8, points: 100 },
+        { id: 'cheese', name: 'チーズ', emoji: '🧀', duration: 2.2, points: 140 },
+        { id: 'donut', name: 'ドーナツ', emoji: '🍩', duration: 2.6, points: 180 },
+        { id: 'steak', name: 'ステーキ', emoji: '🥩', duration: 3.1, points: 250 },
+        { id: 'cake', name: 'ショートケーキ', emoji: '🍰', duration: 2.8, points: 220 },
+      ];
+
+      // Owner states
+      const OWNER = {
+        SAFE: 'SAFE',
+        WARNING: 'WARNING',
+        LOOKING: 'LOOKING',
+        SCOLDING: 'SCOLDING',
+        RELIEVED: 'RELIEVED',
+      };
+
+      // Game phases
+      const PHASE = {
+        TITLE: 'TITLE',
+        PLAYING: 'PLAYING',
+        LEVEL_CLEAR: 'LEVEL_CLEAR',
+        GAME_OVER: 'GAME_OVER',
+      };
+
+      // ============================================================
+      // 2. Web Audio Synthesizer (Zero External Assets)
+      // ============================================================
+      const audio = {
+        ctx: null,
+        muted: false,
+        ensure() {
+          if (this.muted) return null;
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+          return this.ctx;
+        },
+        playTone(freq, type, duration, gainVal = 0.1, endFreq = null, delay = 0) {
+          const ac = this.ensure();
+          if (!ac) return;
+          const now = ac.currentTime + delay;
+          const osc = ac.createOscillator();
+          const gain = ac.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (endFreq !== null) {
+            osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+          }
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(gainVal, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.connect(gain);
+          gain.connect(ac.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        },
+        playCrunch() {
+          const ac = this.ensure();
+          if (!ac) return;
+          const now = ac.currentTime;
+          // Short filtered noise burst for cute munching sound
+          const bufLen = Math.floor(ac.sampleRate * 0.055);
+          const buf = ac.createBuffer(1, bufLen, ac.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < bufLen; i++) {
+            data[i] = (Math.random() * 2 - 1) * (1 - i / bufLen);
+          }
+          const noise = ac.createBufferSource();
+          noise.buffer = buf;
+          const filter = ac.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.value = 1100 + Math.random() * 500;
+          filter.Q.value = 1.8;
+          const gain = ac.createGain();
+          gain.gain.setValueAtTime(0.11, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+          noise.connect(filter);
+          filter.connect(gain);
+          gain.connect(ac.destination);
+          noise.start(now);
+        },
+        playWarning() {
+          // Subtle curious double chime
+          this.playTone(580, 'triangle', 0.14, 0.09, 640, 0);
+          this.playTone(720, 'triangle', 0.16, 0.08, 700, 0.11);
+        },
+        playLook() {
+          // Dramatic alert sting
+          this.playTone(320, 'sawtooth', 0.16, 0.07, 190, 0);
+          this.playTone(880, 'square', 0.18, 0.05, 620, 0);
+        },
+        playSnackDone() {
+          // Happy ding-ding!
+          this.playTone(523.25, 'sine', 0.14, 0.12, 523.25, 0);
+          this.playTone(659.25, 'sine', 0.14, 0.12, 659.25, 0.09);
+          this.playTone(783.99, 'sine', 0.28, 0.13, 1046.5, 0.18);
+        },
+        playCloseCall() {
+          this.playTone(440, 'triangle', 0.12, 0.07, 660, 0);
+        },
+        playCaught() {
+          // Funny bonk / scold sound
+          this.playTone(260, 'sawtooth', 0.22, 0.12, 110, 0);
+          this.playTone(180, 'square', 0.28, 0.08, 85, 0.14);
+        },
+        playLevelClear() {
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          notes.forEach((n, i) => this.playTone(n, 'triangle', 0.22, 0.11, n, i * 0.08));
+        },
+      };
+
+      // ============================================================
+      // 3. Game State
+      // ============================================================
+      const state = {
+        phase: PHASE.TITLE,
+        score: 0,
+        highScore: Number(localStorage.getItem(HIGH_SCORE_KEY) || 0),
+        level: 1,
+        hearts: 3,
+        snacksEatenTotal: 0,
+
+        // Plate & snacks for current level
+        plate: [],
+        snackIndex: 0,
+        snackProgress: 0, // 0..1
+
+        // Dog control
+        isHolding: false,
+        dogPos: 0, // 0 = hidden under table, 1 = standing up eating
+        crunchTimer: 0,
+        tailAngle: 0,
+        guiltyTimer: 0, // >0 shows guilty/sweating face
+
+        // Owner AI
+        ownerState: OWNER.SAFE,
+        ownerTimer: 2.2,
+        ownerTurn: 0, // 0 = facing away, 1 = facing table
+        isFakeOut: false,
+        fakeOutChecked: false,
+        wasEatingDuringLook: false,
+        closeCallAwarded: false,
+
+        // Visual FX
+        particles: [],
+        floatTexts: [],
+        screenShake: 0,
+        levelClearTimer: 0,
+        time: 0,
+        dpr: 1,
+        width: 600,
+        height: 450,
+      };
+
+      ui.highScore.textContent = String(state.highScore);
+
+      // ============================================================
+      // 4. Helper Functions
+      // ============================================================
+      function rand(min, max) {
+        return min + Math.random() * (max - min);
+      }
+
+      function addFloatText(text, x, y, color = '#4a3525', size = 20) {
+        state.floatTexts.push({
+          text,
+          x,
+          y,
+          vy: -55,
+          life: 1.0,
+          maxLife: 1.0,
+          color,
+          size,
+        });
+      }
+
+      function spawnCrumbs(x, y, count = 5) {
+        const colors = ['#d99a4e', '#f2c177', '#a66828', '#fff2d6'];
+        for (let i = 0; i < count; i++) {
+          const angle = rand(-Math.PI * 0.9, -Math.PI * 0.1);
+          const speed = rand(60, 170);
+          state.particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 30,
+            size: rand(3, 6.5),
+            color: colors[Math.floor(Math.random() * colors.length)],
+            life: rand(0.45, 0.75),
+            maxLife: 0.75,
+            rot: rand(0, Math.PI * 2),
+            vrot: rand(-8, 8),
+          });
+        }
+      }
+
+      function buildPlateForLevel(level) {
+        const count = Math.min(3 + Math.floor((level - 1) / 2), 5);
+        const list = [];
+        for (let i = 0; i < count; i++) {
+          const poolMax = Math.min(SNACKS.length, 2 + Math.floor(level * 0.8));
+          const picked = SNACKS[Math.floor(Math.random() * poolMax)];
+          list.push({ ...picked });
+        }
+        return list;
+      }
+
+      function updateHUD() {
+        // Hearts
+        let heartsStr = '';
+        for (let i = 0; i < 3; i++) {
+          heartsStr += i < state.hearts ? '<span>❤️</span>' : '<span class="opacity-25">🤍</span>';
+        }
+        ui.hearts.innerHTML = heartsStr;
+
+        ui.level.textContent = String(state.level);
+        ui.score.textContent = String(state.score);
+
+        // Status badge
+        const badge = ui.statusBadge;
+        badge.className = 'font-black text-xs sm:text-sm px-3 py-1 rounded-full border-2 transition-colors duration-150 ';
+        if (state.ownerState === OWNER.SAFE || state.ownerState === OWNER.RELIEVED) {
+          badge.textContent = state.ownerState === OWNER.RELIEVED ? 'よしよし' : 'セーフ';
+          badge.className += 'bg-[#e8f8ec] border-[#7fd196] text-[#227a3d]';
+        } else if (state.ownerState === OWNER.WARNING) {
+          badge.textContent = '！？';
+          badge.className += 'bg-[#fff5d6] border-[#f2c14e] text-[#a36a00] pop-bounce';
+        } else if (state.ownerState === OWNER.LOOKING) {
+          badge.textContent = '見てる！';
+          badge.className += 'bg-[#ffe4e0] border-[#ef7363] text-[#b82516] pop-bounce';
+        } else if (state.ownerState === OWNER.SCOLDING) {
+          badge.textContent = 'アウト！';
+          badge.className += 'bg-[#ffccd0] border-[#e03e4e] text-[#9e1422] pop-bounce';
+        }
+
+        // Snack HUD
+        const currentSnack = state.plate[state.snackIndex];
+        if (state.phase === PHASE.PLAYING && currentSnack) {
+          ui.snackHud.classList.remove('hidden');
+          ui.snackEmoji.textContent = currentSnack.emoji;
+          ui.snackName.textContent = currentSnack.name;
+          ui.snackBar.style.width = `${Math.round(state.snackProgress * 100)}%`;
+          ui.plateCount.textContent = `${state.snackIndex + 1}/${state.plate.length}`;
+        } else {
+          ui.snackHud.classList.add('hidden');
+        }
+      }
+
+      function saveHighScore() {
+        if (state.score > state.highScore) {
+          state.highScore = state.score;
+          localStorage.setItem(HIGH_SCORE_KEY, String(state.highScore));
+          ui.highScore.textContent = String(state.highScore);
+          return true;
+        }
+        return false;
+      }
+
+      // ============================================================
+      // 5. Game Flow Actions
+      // ============================================================
+      function startGame() {
+        audio.ensure();
+        state.phase = PHASE.PLAYING;
+        state.score = 0;
+        state.level = 1;
+        state.hearts = 3;
+        state.snacksEatenTotal = 0;
+        state.isHolding = false;
+        state.dogPos = 0;
+        state.guiltyTimer = 0;
+        state.particles = [];
+        state.floatTexts = [];
+        state.screenShake = 0;
+
+        startLevel(1);
+
+        ui.titleOverlay.classList.add('hidden');
+        ui.gameOverOverlay.classList.add('hidden');
+        ui.levelClearToast.classList.add('hidden');
+        updateHUD();
+      }
+
+      function startLevel(lvl) {
+        state.level = lvl;
+        state.plate = buildPlateForLevel(lvl);
+        state.snackIndex = 0;
+        state.snackProgress = 0;
+        state.ownerState = OWNER.SAFE;
+        state.ownerTurn = 0;
+        state.ownerTimer = rand(1.9, 2.8);
+        state.isFakeOut = false;
+        state.closeCallAwarded = false;
+        updateHUD();
+      }
+
+      function triggerCaught() {
+        state.hearts -= 1;
+        state.ownerState = OWNER.SCOLDING;
+        state.ownerTimer = 1.45;
+        state.guiltyTimer = 1.45;
+        state.isHolding = false;
+        state.screenShake = 14;
+        ui.eatBtn.classList.remove('pressed');
+        audio.playCaught();
+
+        addFloatText('コラー！', state.width * 0.5, state.height * 0.28, '#c92a2a', 34);
+        updateHUD();
+
+        if (state.hearts <= 0) {
+          setTimeout(() => {
+            if (state.hearts <= 0) endGame();
+          }, 950);
+        }
+      }
+
+      function endGame() {
+        state.phase = PHASE.GAME_OVER;
+        state.isHolding = false;
+        ui.eatBtn.classList.remove('pressed');
+        const isNew = saveHighScore();
+        ui.finalScore.textContent = String(state.score);
+        ui.finalSnacks.textContent = String(state.snacksEatenTotal);
+        ui.finalLevel.textContent = String(state.level);
+        ui.newRecordBadge.classList.toggle('hidden', !isNew);
+        ui.gameOverOverlay.classList.remove('hidden');
+        updateHUD();
+      }
+
+      function setHolding(active) {
+        if (state.phase !== PHASE.PLAYING) {
+          state.isHolding = false;
+          ui.eatBtn.classList.remove('pressed');
+          return;
+        }
+        if (active && state.ownerState === OWNER.SCOLDING) return;
+        state.isHolding = active;
+        ui.eatBtn.classList.toggle('pressed', active);
+        if (active) audio.ensure();
+      }
+
+      // ============================================================
+      // 6. Resize Handling (Responsive Canvas)
+      // ============================================================
+      function resizeCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        state.dpr = Math.min(window.devicePixelRatio || 1, 2);
+        state.width = Math.max(300, Math.floor(rect.width));
+        state.height = Math.max(300, Math.floor(rect.height));
+        canvas.width = Math.floor(state.width * state.dpr);
+        canvas.height = Math.floor(state.height * state.dpr);
+        ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+      }
+      window.addEventListener('resize', resizeCanvas);
+
+      // ============================================================
+      // 7. Input Listeners (Keyboard + Mouse + Touch)
+      // ============================================================
+      ui.startBtn.addEventListener('click', startGame);
+      ui.retryBtn.addEventListener('click', startGame);
+
+      ui.muteBtn.addEventListener('click', () => {
+        audio.muted = !audio.muted;
+        ui.muteBtn.textContent = audio.muted ? '🔇' : '🔊';
+      });
+
+      // Eat button pointer events
+      ui.eatBtn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        setHolding(true);
+      });
+      window.addEventListener('pointerup', () => setHolding(false));
+      window.addEventListener('pointercancel', () => setHolding(false));
+
+      // Also allow pressing directly on the canvas during play
+      canvas.addEventListener('pointerdown', (e) => {
+        if (state.phase === PHASE.PLAYING) {
+          e.preventDefault();
+          setHolding(true);
+        }
+      });
+
+      // Spacebar support
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' && !e.repeat) {
+          e.preventDefault();
+          if (state.phase === PHASE.TITLE || state.phase === PHASE.GAME_OVER) {
+            startGame();
+          } else {
+            setHolding(true);
+          }
+        }
+      });
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'Space') {
+          e.preventDefault();
+          setHolding(false);
+        }
+      });
+
+      // ============================================================
+      // 8. Update Loop
+      // ============================================================
+      function update(dt) {
+        state.time += dt;
+        state.tailAngle += dt * (state.isHolding ? 14 : 4);
+
+        if (state.screenShake > 0) {
+          state.screenShake = Math.max(0, state.screenShake - dt * 38);
+        }
+        if (state.guiltyTimer > 0) {
+          state.guiltyTimer = Math.max(0, state.guiltyTimer - dt);
+        }
+
+        // Update particles
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const p = state.particles[i];
+          p.life -= dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vy += 420 * dt;
+          p.rot += p.vrot * dt;
+          if (p.life <= 0) state.particles.splice(i, 1);
+        }
+
+        // Update float texts
+        for (let i = state.floatTexts.length - 1; i >= 0; i--) {
+          const t = state.floatTexts[i];
+          t.life -= dt;
+          t.y += t.vy * dt;
+          t.vy *= 0.94;
+          if (t.life <= 0) state.floatTexts.splice(i, 1);
+        }
+
+        if (state.phase === PHASE.LEVEL_CLEAR) {
+          state.levelClearTimer -= dt;
+          state.dogPos += (0 - state.dogPos) * Math.min(1, dt * 10);
+          if (state.levelClearTimer <= 0) {
+            ui.levelClearToast.classList.add('hidden');
+            state.phase = PHASE.PLAYING;
+            startLevel(state.level + 1);
+          }
+          return;
+        }
+
+        if (state.phase !== PHASE.PLAYING) {
+          // Gentle idle animation on title screen
+          state.dogPos = 0.15 + Math.sin(state.time * 2) * 0.05;
+          return;
+        }
+
+        // Smooth dog rise/drop animation (snappy drop when released!)
+        const targetPos = state.isHolding ? 1 : 0;
+        const speed = targetPos > state.dogPos ? 16 : 24;
+        state.dogPos += (targetPos - state.dogPos) * Math.min(1, dt * speed);
+
+        // Smooth owner turn
+        const targetTurn =
+          state.ownerState === OWNER.LOOKING || state.ownerState === OWNER.SCOLDING ? 1 :
+          state.ownerState === OWNER.WARNING ? 0.22 : 0;
+        state.ownerTurn += (targetTurn - state.ownerTurn) * Math.min(1, dt * 11);
+
+        // --- Owner State Machine ---
+        const diffScale = Math.max(0.58, 1 - (state.level - 1) * 0.07);
+        state.ownerTimer -= dt;
+
+        if (state.ownerState === OWNER.SAFE || state.ownerState === OWNER.RELIEVED) {
+          if (state.ownerTimer <= 0) {
+            state.ownerState = OWNER.WARNING;
+            state.isFakeOut = state.level >= 2 && Math.random() < Math.min(0.32, 0.12 + state.level * 0.04);
+            // Reaction window gets slightly shorter at higher levels
+            state.ownerTimer = rand(0.68, 0.98) * diffScale;
+            audio.playWarning();
+            updateHUD();
+          }
+        } else if (state.ownerState === OWNER.WARNING) {
+          if (state.ownerTimer <= 0) {
+            if (state.isFakeOut) {
+              // Fake-out! Return to work without turning
+              state.ownerState = OWNER.SAFE;
+              state.ownerTimer = rand(1.1, 2.0) * diffScale;
+              addFloatText('フェイント！', state.width * 0.72, state.height * 0.24, '#8a6a4b', 16);
+              updateHUD();
+            } else {
+              state.ownerState = OWNER.LOOKING;
+              state.ownerTimer = rand(1.2, 1.85) * Math.max(0.75, diffScale);
+              state.closeCallAwarded = false;
+              state.wasEatingDuringLook = state.isHolding;
+              audio.playLook();
+              updateHUD();
+            }
+          }
+        } else if (state.ownerState === OWNER.LOOKING) {
+          // Check if dog is caught!
+          if (state.isHolding || state.dogPos > 0.45) {
+            triggerCaught();
+            return;
+          }
+          if (state.ownerTimer <= 0) {
+            // Player survived the look!
+            state.ownerState = OWNER.RELIEVED;
+            state.ownerTimer = rand(1.6, 2.7) * diffScale;
+            if (!state.closeCallAwarded && state.snackProgress > 0.05) {
+              state.closeCallAwarded = true;
+              state.score += 20;
+              audio.playCloseCall();
+              addFloatText('セーフ！ +20', state.width * 0.5, state.height * 0.56, '#228be6', 18);
+            }
+            updateHUD();
+          }
+        } else if (state.ownerState === OWNER.SCOLDING) {
+          if (state.ownerTimer <= 0 && state.hearts > 0) {
+            state.ownerState = OWNER.SAFE;
+            state.ownerTimer = rand(1.8, 2.6);
+            updateHUD();
+          }
+        }
+
+        // --- Eating Mechanics ---
+        const snack = state.plate[state.snackIndex];
+        if (state.isHolding && snack && state.ownerState !== OWNER.SCOLDING) {
+          state.snackProgress += dt / snack.duration;
+          state.crunchTimer -= dt;
+          if (state.crunchTimer <= 0) {
+            state.crunchTimer = 0.14;
+            audio.playCrunch();
+            spawnCrumbs(state.width * 0.5, state.height * 0.59, 4);
+          }
+
+          if (state.snackProgress >= 1) {
+            // Finished snack!
+            state.snackProgress = 0;
+            state.snacksEatenTotal += 1;
+            const bonus = snack.points + (state.level - 1) * 20;
+            state.score += bonus;
+            saveHighScore();
+            audio.playSnackDone();
+            spawnCrumbs(state.width * 0.5, state.height * 0.56, 12);
+            addFloatText(`${snack.emoji} +${bonus}`, state.width * 0.5, state.height * 0.48, '#e67700', 26);
+
+            state.snackIndex += 1;
+            if (state.snackIndex >= state.plate.length) {
+              // Level Clear!
+              state.phase = PHASE.LEVEL_CLEAR;
+              state.isHolding = false;
+              ui.eatBtn.classList.remove('pressed');
+              state.levelClearTimer = 1.45;
+              state.score += 100 * state.level;
+              saveHighScore();
+              audio.playLevelClear();
+              ui.levelClearToast.classList.remove('hidden');
+            }
+          }
+          updateHUD();
+        }
+      }
+
+      // ============================================================
+      // 9. Drawing Helpers (Cozy Vector Living Room)
+      // ============================================================
+      function drawBackground(w, h) {
+        // Warm wall
+        const wallGrad = ctx.createLinearGradient(0, 0, 0, h * 0.68);
+        wallGrad.addColorStop(0, '#fdf3e3');
+        wallGrad.addColorStop(1, '#f0dec2');
+        ctx.fillStyle = wallGrad;
+        ctx.fillRect(0, 0, w, h);
+
+        // Soft sunlit window on left
+        const winX = w * 0.08;
+        const winY = h * 0.08;
+        const winW = w * 0.22;
+        const winH = h * 0.26;
+        ctx.fillStyle = '#dff2ff';
+        ctx.strokeStyle = '#d4b48c';
+        ctx.lineWidth = 8;
+        roundRect(winX, winY, winW, winH, 12, true, true);
+
+        // Window crossbars
+        ctx.beginPath();
+        ctx.moveTo(winX + winW / 2, winY);
+        ctx.lineTo(winX + winW / 2, winY + winH);
+        ctx.moveTo(winX, winY + winH / 2);
+        ctx.lineTo(winX + winW, winY + winH / 2);
+        ctx.stroke();
+
+        // Warm floor
+        const floorY = h * 0.66;
+        ctx.fillStyle = '#e5cfa9';
+        ctx.fillRect(0, floorY, w, h - floorY);
+
+        // Floorboard lines
+        ctx.strokeStyle = '#d6ba8e';
+        ctx.lineWidth = 2;
+        for (let y = floorY + 26; y < h; y += 34) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(w, y);
+          ctx.stroke();
+        }
+
+        // Cozy rug under table
+        ctx.fillStyle = '#e08d6c';
+        ctx.beginPath();
+        ctx.ellipse(w * 0.5, h * 0.88, w * 0.42, h * 0.1, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#f2b89b';
+        ctx.beginPath();
+        ctx.ellipse(w * 0.5, h * 0.88, w * 0.34, h * 0.072, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Potted plant on left floor
+        const px = w * 0.12;
+        const py = h * 0.66;
+        ctx.fillStyle = '#c46f45';
+        ctx.beginPath();
+        ctx.moveTo(px - 22, py - 38);
+        ctx.lineTo(px + 22, py - 38);
+        ctx.lineTo(px + 15, py + 2);
+        ctx.lineTo(px - 15, py + 2);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#5fa35b';
+        drawLeaf(px, py - 42, -0.5, 34);
+        drawLeaf(px, py - 44, 0.4, 30);
+        drawLeaf(px, py - 46, 0.0, 26);
+      }
+
+      function drawLeaf(x, y, angle, len) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(angle);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(-len * 0.45, -len * 0.5, 0, -len);
+        ctx.quadraticCurveTo(len * 0.45, -len * 0.5, 0, 0);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawOwner(w, h) {
+        const ox = w * 0.72;
+        const oy = h * 0.46;
+        const isLooking = state.ownerTurn > 0.55;
+        const isScolding = state.ownerState === OWNER.SCOLDING;
+
+        ctx.save();
+        ctx.translate(ox, oy);
+
+        // Gaze cone when looking
+        if (state.ownerState === OWNER.LOOKING || state.ownerState === OWNER.SCOLDING) {
+          const gazeGrad = ctx.createRadialGradient(-25, -45, 10, -w * 0.2, h * 0.14, w * 0.36);
+          gazeGrad.addColorStop(0, isScolding ? 'rgba(255, 70, 70, 0.38)' : 'rgba(255, 110, 90, 0.26)');
+          gazeGrad.addColorStop(1, 'rgba(255, 110, 90, 0)');
+          ctx.fillStyle = gazeGrad;
+          ctx.beginPath();
+          ctx.moveTo(-18, -42);
+          ctx.lineTo(-w * 0.42, h * 0.1);
+          ctx.lineTo(-w * 0.06, h * 0.28);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Desk/Laptop behind owner (side table)
+        ctx.fillStyle = '#c49a6c';
+        roundRect(10, 2, 92, 16, 6, true, false);
+        ctx.fillStyle = '#a37b50';
+        ctx.fillRect(24, 18, 12, 72);
+        ctx.fillRect(76, 18, 12, 72);
+
+        // Laptop
+        ctx.fillStyle = '#6c7a89';
+        ctx.beginPath();
+        ctx.moveTo(26, 2);
+        ctx.lineTo(54, 2);
+        ctx.lineTo(66, -26);
+        ctx.lineTo(38, -26);
+        ctx.closePath();
+        ctx.fill();
+
+        // Body (cozy sweater)
+        ctx.fillStyle = isScolding ? '#e36459' : '#658db5';
+        roundRect(-34, -22, 68, 72, 26, true, false);
+
+        // Head
+        const headShiftX = isLooking ? -6 : 4;
+        ctx.save();
+        ctx.translate(headShiftX, -52);
+
+        // Face skin
+        ctx.fillStyle = '#ffe0c4';
+        ctx.beginPath();
+        ctx.arc(0, 0, 32, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Hair (dark brown bob)
+        ctx.fillStyle = '#523426';
+        if (!isLooking) {
+          // Back / side view of hair
+          ctx.beginPath();
+          ctx.arc(0, -2, 34, 0, Math.PI * 2);
+          ctx.fill();
+          // Slight ear peek
+          ctx.fillStyle = '#ffe0c4';
+          ctx.beginPath();
+          ctx.arc(22, 6, 8, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // Front hair bangs
+          ctx.beginPath();
+          ctx.arc(0, -8, 33, Math.PI * 0.92, Math.PI * 2.08);
+          ctx.fill();
+
+          // Eyes
+          ctx.fillStyle = '#332018';
+          if (isScolding) {
+            // Angry eyes
+            ctx.lineWidth = 4;
+            ctx.strokeStyle = '#332018';
+            ctx.beginPath();
+            ctx.moveTo(-18, -8); ctx.lineTo(-6, -2);
+            ctx.moveTo(16, -8); ctx.lineTo(4, -2);
+            ctx.stroke();
+          } else {
+            ctx.beginPath();
+            ctx.arc(-12, -2, 4.5, 0, Math.PI * 2);
+            ctx.arc(8, -2, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Mouth
+          ctx.strokeStyle = '#6e3a2b';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          if (isScolding) {
+            ctx.arc(-2, 18, 9, Math.PI * 1.15, Math.PI * 1.85);
+          } else {
+            ctx.moveTo(-8, 12);
+            ctx.lineTo(4, 12);
+          }
+          ctx.stroke();
+
+          // Blush cheeks
+          ctx.fillStyle = 'rgba(255, 130, 120, 0.35)';
+          ctx.beginPath();
+          ctx.arc(-20, 7, 6, 0, Math.PI * 2);
+          ctx.arc(16, 7, 6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Speech / Alert Bubbles
+        if (state.ownerState === OWNER.WARNING) {
+          drawBubble(-28, -56, '？', '#fff4cc', '#e6a800', '#9e6800');
+        } else if (state.ownerState === OWNER.LOOKING) {
+          drawBubble(-28, -56, '！', '#ffe3e0', '#e03e2f', '#a61c10');
+        } else if (state.ownerState === OWNER.SCOLDING) {
+          drawBubble(-32, -58, '💢', '#ffd6d6', '#d62828', '#8c1010');
+        } else if (state.ownerState === OWNER.RELIEVED) {
+          drawBubble(-28, -56, '♪', '#e8f8ec', '#5ec27a', '#217339');
+        }
+
+        ctx.restore();
+        ctx.restore();
+      }
+
+      function drawBubble(x, y, text, bg, border, fg) {
+        ctx.save();
+        ctx.translate(x, y + Math.sin(state.time * 8) * 3);
+        ctx.fillStyle = bg;
+        ctx.strokeStyle = border;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(0, 0, 24, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = fg;
+        ctx.font = '900 26px "M PLUS Rounded 1c", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, 0, 2);
+        ctx.restore();
+      }
+
+      function drawTableAndSnacks(w, h) {
+        const tx = w * 0.5;
+        const ty = h * 0.62;
+        const tw = Math.min(w * 0.72, 430);
+
+        // Table legs
+        ctx.fillStyle = '#966335';
+        ctx.fillRect(tx - tw * 0.42, ty + 18, 22, h - ty);
+        ctx.fillRect(tx + tw * 0.42 - 22, ty + 18, 22, h - ty);
+
+        // Table top shadow
+        ctx.fillStyle = 'rgba(70, 40, 15, 0.14)';
+        roundRect(tx - tw / 2, ty + 14, tw, 24, 12, true, false);
+
+        // Table surface
+        ctx.fillStyle = '#d49d63';
+        ctx.strokeStyle = '#a36f3b';
+        ctx.lineWidth = 4;
+        roundRect(tx - tw / 2, ty - 14, tw, 36, 16, true, true);
+
+        // Cute white plate
+        ctx.fillStyle = '#fffdf9';
+        ctx.strokeStyle = '#e6d8c3';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(tx, ty - 10, 68, 17, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Draw current snack on plate
+        const snack = state.plate[state.snackIndex];
+        if (snack && state.phase === PHASE.PLAYING) {
+          const remaining = Math.max(0.18, 1 - state.snackProgress);
+          ctx.save();
+          ctx.translate(tx, ty - 26);
+          const munchWobble = state.isHolding ? Math.sin(state.time * 28) * 0.08 : 0;
+          ctx.rotate(munchWobble);
+          ctx.scale(remaining * 0.55 + 0.45, remaining * 0.55 + 0.45);
+          ctx.font = '56px serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(snack.emoji, 0, 0);
+          ctx.restore();
+        } else if (state.phase === PHASE.TITLE) {
+          ctx.font = '54px serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('🍪', tx, ty - 26);
+        }
+
+        // Next snack peeks softly to the side
+        const nextSnack = state.plate[state.snackIndex + 1];
+        if (nextSnack && state.phase === PHASE.PLAYING) {
+          ctx.save();
+          ctx.globalAlpha = 0.72;
+          ctx.font = '32px serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(nextSnack.emoji, tx + 38, ty - 18);
+          ctx.restore();
+        }
+      }
+
+      function drawDog(w, h) {
+        const dx = w * 0.5;
+        // Interpolate Y between hidden under table and standing up at table
+        const hiddenY = h * 0.84;
+        const eatY = h * 0.62;
+        const dy = hiddenY + (eatY - hiddenY) * state.dogPos;
+        const isEating = state.isHolding && state.dogPos > 0.5;
+        const isGuilty = state.guiltyTimer > 0;
+
+        ctx.save();
+        ctx.translate(dx, dy);
+
+        // Wagging tail
+        const tailSwing = Math.sin(state.tailAngle) * 0.35;
+        ctx.save();
+        ctx.translate(42, 40);
+        ctx.rotate(tailSwing);
+        ctx.fillStyle = '#e0a96d';
+        roundRect(-6, -34, 16, 36, 8, true, false);
+        ctx.restore();
+
+        // Fluffy body
+        ctx.fillStyle = '#f2c48d';
+        roundRect(-42, 22, 84, 72, 34, true, false);
+
+        // White chest fur
+        ctx.fillStyle = '#fff5e6';
+        ctx.beginPath();
+        ctx.ellipse(0, 48, 22, 24, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Head bob when eating
+        const headBob = isEating ? Math.sin(state.time * 26) * 4 : 0;
+        ctx.save();
+        ctx.translate(0, headBob);
+
+        // Floppy ears
+        ctx.fillStyle = '#c98849';
+        ctx.beginPath();
+        ctx.ellipse(-40, 2, 16, 28, -0.35, 0, Math.PI * 2);
+        ctx.ellipse(40, 2, 16, 28, 0.35, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Head
+        ctx.fillStyle = '#f5ca95';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 44, 38, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Snout patch
+        ctx.fillStyle = '#fff6e8';
+        ctx.beginPath();
+        ctx.ellipse(0, 12, 24, 18, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Innocent halo when hiding & owner is looking!
+        if (!state.isHolding && state.ownerState === OWNER.LOOKING) {
+          ctx.strokeStyle = '#ffd43b';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.ellipse(0, -48, 24, 7, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Eyes
+        ctx.fillStyle = '#332018';
+        if (isGuilty) {
+          // Guilty squinted eyes
+          ctx.strokeStyle = '#332018';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(-22, -6); ctx.lineTo(-10, -2); ctx.lineTo(-22, 2);
+          ctx.moveTo(22, -6); ctx.lineTo(10, -2); ctx.lineTo(22, 2);
+          ctx.stroke();
+        } else if (isEating) {
+          // Happy munching eyes ^_^
+          ctx.strokeStyle = '#332018';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.arc(-16, -2, 7, Math.PI, Math.PI * 2);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(16, -2, 7, Math.PI, Math.PI * 2);
+          ctx.stroke();
+        } else {
+          // Sparkling innocent puppy eyes
+          ctx.beginPath();
+          ctx.arc(-16, -4, 6.5, 0, Math.PI * 2);
+          ctx.arc(16, -4, 6.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(-18, -6, 2.5, 0, Math.PI * 2);
+          ctx.arc(14, -6, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Cute nose
+        ctx.fillStyle = '#3b241a';
+        ctx.beginPath();
+        ctx.ellipse(0, 7, 8, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Mouth
+        ctx.strokeStyle = '#4a2e20';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        if (isEating) {
+          ctx.fillStyle = '#e06c6c';
+          ctx.beginPath();
+          ctx.ellipse(0, 19, 8, 5 + Math.abs(Math.sin(state.time * 26)) * 4, 0, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.arc(-5, 13, 5, 0, Math.PI);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(5, 13, 5, 0, Math.PI);
+          ctx.stroke();
+        }
+
+        // Sweat drops when guilty
+        if (isGuilty) {
+          ctx.fillStyle = '#74c0fc';
+          ctx.beginPath();
+          ctx.moveTo(32, -26);
+          ctx.quadraticCurveTo(40, -14, 32, -10);
+          ctx.quadraticCurveTo(24, -14, 32, -26);
+          ctx.fill();
+        }
+
+        // Cute paws resting on table edge when eating
+        if (state.dogPos > 0.55) {
+          ctx.fillStyle = '#fff5e6';
+          ctx.strokeStyle = '#d49d63';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.ellipse(-28, 22, 12, 9, 0, 0, Math.PI * 2);
+          ctx.ellipse(28, 22, 12, 9, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        ctx.restore();
+        ctx.restore();
+      }
+
+      function drawParticles() {
+        for (const p of state.particles) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size);
+          ctx.restore();
+        }
+      }
+
+      function drawFloatTexts() {
+        for (const t of state.floatTexts) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, t.life / t.maxLife);
+          ctx.font = `900 ${t.size}px "M PLUS Rounded 1c", sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.lineWidth = 5;
+          ctx.strokeStyle = '#ffffff';
+          ctx.strokeText(t.text, t.x, t.y);
+          ctx.fillStyle = t.color;
+          ctx.fillText(t.text, t.x, t.y);
+          ctx.restore();
+        }
+      }
+
+      function roundRect(x, y, w, h, r, fill, stroke) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+        if (fill) ctx.fill();
+        if (stroke) ctx.stroke();
+      }
+
+      function render() {
+        const w = state.width;
+        const h = state.height;
+        ctx.save();
+
+        // Screen shake on caught
+        if (state.screenShake > 0) {
+          ctx.translate(
+            (Math.random() - 0.5) * state.screenShake,
+            (Math.random() - 0.5) * state.screenShake
+          );
+        }
+
+        drawBackground(w, h);
+        drawOwner(w, h);
+
+        // Layer order: when eating, paws/head pop slightly above table edge
+        drawTableAndSnacks(w, h);
+        drawDog(w, h);
+
+        drawParticles();
+        drawFloatTexts();
+
+        ctx.restore();
+      }
+
+      // ============================================================
+      // 10. Main Loop
+      // ============================================================
+      let lastTime = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+        update(dt);
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      // Start on load
+      window.onload = () => {
+        resizeCanvas();
+        updateHUD();
+        lastTime = performance.now();
+        requestAnimationFrame(loop);
+      };
+    })();
+  </script>
+</body>
+</html>
