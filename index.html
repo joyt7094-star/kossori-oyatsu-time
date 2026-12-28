@@ -154,7 +154,7 @@
             <div>👆 <b>長押し / スペースキー</b>：机の上で食べる</div>
             <div>🙌 <b>離す</b>：机の下に隠れて知らんぷり</div>
             <div>⚠️ <b>「？」が出たら注意！</b>「！」でアウト</div>
-            <div>⏱ <b>制限時間</b>は食べる時間の合計の2倍！</div>
+            <div>⏱ <b>制限時間</b>は1ステージ1分！</div>
           </div>
 
           <button id="startBtn" type="button"
@@ -383,7 +383,7 @@
         level: 1,
         hearts: 3,
         snacksEatenTotal: 0,
-        timeLimit: 0, // seconds for this stage = 2x total eating time
+        timeLimit: 60, // seconds per stage
         timeRemaining: 0,
         timeUpPending: false,
         lastTimerShown: -2,
@@ -562,7 +562,7 @@
         state.plate = buildPlateForLevel(lvl);
         state.snackIndex = 0;
         state.snackProgress = 0;
-        state.timeLimit = state.plate.reduce((sum, s) => sum + s.duration, 0) * 2;
+        state.timeLimit = 60; // fixed 1 minute per stage
         state.timeRemaining = state.timeLimit;
         state.timeUpPending = false;
         state.ownerState = OWNER.SAFE;
