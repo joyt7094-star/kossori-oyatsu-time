@@ -306,7 +306,7 @@
       </div>
     </footer>
     <!-- Bump this version on every update -->
-    <div class="absolute bottom-1 right-2 text-[9px] font-bold text-[#b89a76] select-none pointer-events-none">v1.11</div>
+    <div class="absolute bottom-1 right-2 text-[9px] font-bold text-[#b89a76] select-none pointer-events-none">v1.12</div>
   </div>
 
   <script>
@@ -392,10 +392,10 @@
           body: '#f0e0c8', head: '#f4e7d2', ear: '#e6cfae', innerEar: '#f6c6c6',
           chest: '#fffaf0', snout: '#e8d3b8', tail: '#e6cfae',
           earType: 'bat', tailType: 'short', scale: 1.05, headW: 54, bodyW: 102 },
-        { id: 'golden', leg: '#e5a848', name: 'ゴールデン', need: 20000,
-          body: '#eeb254', head: '#f3bc62', ear: '#dda03f', innerEar: '#f3cd8a',
-          chest: '#ffe1a8', snout: '#ffedc9', tail: '#eeb254',
-          earType: 'floppyLong', tailType: 'feathery', scale: 1.1, headW: 51, bodyW: 98 },
+        { id: 'golden', leg: '#dd9426', name: 'ゴールデン', need: 20000,
+          body: '#e79a2e', head: '#f0aa3e', ear: '#d98a24', innerEar: '#f3cd8a',
+          chest: '#ffd98f', snout: '#ffe9bd', tail: '#e79a2e',
+          earType: 'floppyLong', tailType: 'feathery', scale: 1.18, headW: 51, bodyW: 100 },
       ];
       function updateTitleTotal() {
         const nb = BREEDS.find(b => state.totalScore < b.need);
@@ -1540,7 +1540,7 @@
         // Chest fur
         c.fillStyle = breed.chest;
         c.beginPath();
-        c.ellipse(0, 62, 17, 19, 0, 0, Math.PI * 2);
+        c.ellipse(0, 62, breed.id === 'golden' ? 22 : 17, breed.id === 'golden' ? 24 : 19, 0, 0, Math.PI * 2);
         c.fill();
 
         // Front legs and paws
@@ -1561,7 +1561,7 @@
         // Ears
         c.fillStyle = breed.ear;
         if (breed.earType === 'floppy' || breed.earType === 'floppyLong') {
-          const ry = breed.earType === 'floppyLong' ? 36 : 30;
+          const ry = breed.earType === 'floppyLong' ? 44 : 30;
           c.beginPath();
           c.ellipse(-(breed.headW - 2), 10, 16, ry, -0.25, 0, Math.PI * 2);
           c.ellipse(breed.headW - 2, 10, 16, ry, 0.25, 0, Math.PI * 2);
@@ -1618,7 +1618,8 @@
         // Snout patch
         c.fillStyle = breed.snout;
         c.beginPath();
-        if (breed.id === 'french') c.ellipse(0, 14, 27, 15, 0, 0, Math.PI * 2);
+        if (breed.id === 'golden') c.ellipse(0, 14, 27, 16, 0, 0, Math.PI * 2);
+        else if (breed.id === 'french') c.ellipse(0, 14, 27, 15, 0, 0, Math.PI * 2);
         else if (breed.id === 'chihuahua') c.ellipse(0, 12, 18, 14, 0, 0, Math.PI * 2);
         else c.ellipse(0, 12, 24, 18, 0, 0, Math.PI * 2);
         c.fill();
