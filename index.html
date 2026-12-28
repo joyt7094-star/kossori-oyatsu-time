@@ -96,6 +96,10 @@
     <!-- Top HUD Bar -->
     <header class="flex items-center justify-between bg-white/85 backdrop-blur-sm rounded-2xl px-3 sm:px-4 py-2 shadow-md border-2 border-[#e3cfb5]">
       <div class="flex items-center gap-2 sm:gap-3">
+        <button id="quitBtn" type="button" aria-label="途中でやめる"
+          class="hidden w-8 h-8 rounded-full bg-[#f7ecdb] hover:bg-[#efe0c8] border border-[#dec8aa] items-center justify-center text-sm font-black text-[#967353] transition active:scale-90">
+          ✕
+        </button>
         <!-- Hearts -->
         <div id="heartsDisplay" class="flex items-center gap-1 text-lg sm:text-xl" aria-label="ライフ">
           <span>❤️</span><span>❤️</span><span>❤️</span>
@@ -168,6 +172,7 @@
               🐶 きせかえ
             </button>
           </div>
+          <p id="titleTotal" class="text-xs font-bold text-[#9a7b5c]"></p>
         </div>
       </div>
 
@@ -204,11 +209,33 @@
         </div>
       </div>
 
+      <!-- Quit Confirm Overlay -->
+      <div id="quitOverlay" class="hidden absolute inset-0 bg-[#3a2315]/45 backdrop-blur-[2px] flex flex-col items-center justify-center p-5 text-center z-30">
+        <div class="bg-white rounded-3xl border-4 border-[#e5c9a1] shadow-2xl p-5 max-w-xs w-full flex flex-col items-center gap-3 pop-bounce">
+          <div class="text-4xl">🐶</div>
+          <h2 class="text-xl font-black text-[#5c3d22]">途中でやめますか？</h2>
+          <p class="text-xs font-bold text-[#9a7b5c]">今のスコアは累計スコアに加算されます</p>
+          <button id="quitYesBtn" type="button"
+            class="game-btn primary-btn w-full py-3 rounded-2xl text-white text-lg font-black tracking-wide">
+            やめる
+          </button>
+          <button id="quitNoBtn" type="button"
+            class="game-btn w-full py-2.5 rounded-2xl bg-[#f7ecdb] hover:bg-[#efe0c8] border-2 border-[#dec8aa] text-[#6e5034] text-base font-black tracking-wide">
+            つづける
+          </button>
+        </div>
+      </div>
+
       <!-- Dress-up (breed) Overlay -->
       <div id="dressOverlay" class="hidden absolute inset-0 bg-[#fdf5e6]/92 backdrop-blur-[3px] flex flex-col items-center justify-center p-5 text-center z-20 overflow-y-auto">
         <div class="bg-white/95 rounded-3xl border-4 border-[#e5c9a1] shadow-2xl p-5 max-w-sm w-full flex flex-col items-center gap-3 my-auto">
           <h2 class="text-2xl font-black text-[#5c3d22]">きせかえ</h2>
           <p class="text-xs font-bold text-[#9a7b5c]">累計スコア <span id="dressTotal" class="text-[#c46a1b] text-sm">0</span> 点</p>
+          <div id="dressPreviewWrap" class="relative flex flex-col items-center">
+            <canvas id="dressPreview" width="220" height="190" style="width:110px;height:95px"></canvas>
+            <div id="dressPreviewName" class="text-sm font-black text-[#6e5034] -mt-1"></div>
+            <div id="dressHearts" class="absolute inset-0 pointer-events-none overflow-visible"></div>
+          </div>
           <div id="dressGrid" class="grid grid-cols-3 gap-2 w-full"></div>
           <button id="dressBackBtn" type="button"
             class="text-sm font-extrabold text-[#967353] underline underline-offset-4 py-1">
@@ -279,7 +306,7 @@
       </div>
     </footer>
     <!-- Bump this version on every update -->
-    <div class="absolute bottom-1 right-2 text-[9px] font-bold text-[#b89a76] select-none pointer-events-none">v1.7</div>
+    <div class="absolute bottom-1 right-2 text-[9px] font-bold text-[#b89a76] select-none pointer-events-none">v1.8</div>
   </div>
 
   <script>
@@ -329,6 +356,15 @@
         dressBackBtn: document.getElementById('dressBackBtn'),
         rewardInfo: document.getElementById('rewardInfo'),
         unlockBadge: document.getElementById('unlockBadge'),
+        quitBtn: document.getElementById('quitBtn'),
+        quitOverlay: document.getElementById('quitOverlay'),
+        quitYesBtn: document.getElementById('quitYesBtn'),
+        quitNoBtn: document.getElementById('quitNoBtn'),
+        titleTotal: document.getElementById('titleTotal'),
+        dressPreview: document.getElementById('dressPreview'),
+        dressPreviewName: document.getElementById('dressPreviewName'),
+        dressPreviewWrap: document.getElementById('dressPreviewWrap'),
+        dressHearts: document.getElementById('dressHearts'),
       };
 
       const HIGH_SCORE_KEY = 'kossori_oyatsu_highscore_v1';
@@ -343,23 +379,29 @@
           body: '#f2c48d', head: '#f5ca95', ear: '#c98849', innerEar: '#e8b07d',
           chest: '#fff5e6', snout: '#fff6e8', tail: '#e0a96d',
           earType: 'floppy', tailType: 'normal', scale: 1, headW: 44, bodyW: 84 },
-        { id: 'pomeranian', name: 'ポメラニアン', need: 300,
+        { id: 'pomeranian', name: 'ポメラニアン', need: 5000,
           body: '#f59a3c', head: '#f7a94b', ear: '#e8892b', innerEar: '#ffc98a',
           chest: '#ffd9a8', snout: '#ffe3bd', tail: '#f7a94b',
           earType: 'pointySmall', tailType: 'fluffyCurl', scale: 1.02, headW: 42, bodyW: 92 },
-        { id: 'chihuahua', name: 'チワワ', need: 800,
+        { id: 'chihuahua', name: 'チワワ', need: 10000,
           body: '#f2d5a0', head: '#f6ddae', ear: '#e8bd7f', innerEar: '#f6c6c6',
           chest: '#fff6e6', snout: '#fff8ec', tail: '#e8bd7f',
           earType: 'bigPointy', tailType: 'thin', scale: 0.88, headW: 40, bodyW: 72 },
-        { id: 'french', name: 'フレブル', need: 2000,
+        { id: 'french', name: 'フレブル', need: 15000,
           body: '#f0e0c8', head: '#f4e7d2', ear: '#e6cfae', innerEar: '#f6c6c6',
           chest: '#fffaf0', snout: '#e8d3b8', tail: '#e6cfae',
           earType: 'bat', tailType: 'short', scale: 1.05, headW: 48, bodyW: 92 },
-        { id: 'golden', name: 'ゴールデン', need: 4000,
+        { id: 'golden', name: 'ゴールデン', need: 20000,
           body: '#eeb254', head: '#f3bc62', ear: '#dda03f', innerEar: '#f3cd8a',
           chest: '#ffe1a8', snout: '#ffedc9', tail: '#eeb254',
           earType: 'floppyLong', tailType: 'feathery', scale: 1.12, headW: 45, bodyW: 88 },
       ];
+      function updateTitleTotal() {
+        const nb = BREEDS.find(b => state.totalScore < b.need);
+        ui.titleTotal.textContent = nb
+          ? `累計スコア ${state.totalScore.toLocaleString()} 点 ・ 次の犬種「${nb.name}」まであと ${(nb.need - state.totalScore).toLocaleString()} 点`
+          : `累計スコア ${state.totalScore.toLocaleString()} 点 ・ 全犬種コンプリート！`;
+      }
       function currentBreed() {
         return BREEDS.find(b => b.id === state.selectedBreed) || BREEDS[0];
       }
@@ -494,6 +536,7 @@
         totalScore: Number(localStorage.getItem(TOTAL_SCORE_KEY) || 0),
         selectedBreed: localStorage.getItem(BREED_KEY) || 'default',
         scoreSaved: false,
+        paused: false,
         level: 1,
         hearts: 3,
         snacksEatenTotal: 0,
@@ -535,6 +578,7 @@
       };
 
       ui.highScore.textContent = String(state.highScore);
+      updateTitleTotal();
 
       // ============================================================
       // 4. Helper Functions
@@ -652,6 +696,8 @@
       function setEatVisible(visible) {
         ui.eatFooter.classList.toggle('hidden', !visible);
         ui.eatFooter.classList.toggle('flex', visible);
+        ui.quitBtn.classList.toggle('hidden', !visible);
+        ui.quitBtn.classList.toggle('flex', visible);
         requestAnimationFrame(resizeCanvas);
       }
 
@@ -660,6 +706,7 @@
         state.phase = PHASE.PLAYING;
         state.score = 0;
         state.scoreSaved = false;
+        state.paused = false;
         state.level = 1;
         state.hearts = 3;
         state.snacksEatenTotal = 0;
@@ -713,7 +760,7 @@
 
         if (state.hearts <= 0) {
           setTimeout(() => {
-            if (state.hearts <= 0) endGame();
+            if (state.hearts <= 0 && state.phase === PHASE.PLAYING) endGame();
           }, 950);
         }
       }
@@ -754,7 +801,20 @@
         ui.levelClearToast.classList.add('hidden');
         ui.titleOverlay.classList.remove('hidden');
         setEatVisible(false);
+        updateTitleTotal();
         updateHUD();
+      }
+
+      // Adds this run's score to the cumulative total (once per run).
+      // Returns breeds newly unlocked by it.
+      function saveRunScore() {
+        if (state.scoreSaved) return [];
+        state.scoreSaved = true;
+        const before = state.totalScore;
+        state.totalScore += state.score;
+        localStorage.setItem(TOTAL_SCORE_KEY, String(state.totalScore));
+        updateTitleTotal();
+        return BREEDS.filter(b => before < b.need && state.totalScore >= b.need);
       }
 
       function endGame() {
@@ -762,15 +822,7 @@
         state.isHolding = false;
         ui.eatBtn.classList.remove('pressed');
         const isNew = saveHighScore();
-        // Add this run to the cumulative score (once) and check unlocks
-        let newlyUnlocked = [];
-        if (!state.scoreSaved) {
-          state.scoreSaved = true;
-          const before = state.totalScore;
-          state.totalScore += state.score;
-          localStorage.setItem(TOTAL_SCORE_KEY, String(state.totalScore));
-          newlyUnlocked = BREEDS.filter(b => before < b.need && state.totalScore >= b.need);
-        }
+        const newlyUnlocked = saveRunScore();
         if (newlyUnlocked.length) {
           ui.unlockBadge.textContent = '🎉 ' + newlyUnlocked.map(b => b.name).join('・') + ' が解放された！';
           ui.unlockBadge.classList.remove('hidden');
@@ -838,8 +890,39 @@
         ui.rulesOverlay.classList.add('hidden');
         ui.titleOverlay.classList.remove('hidden');
       });
+      function renderDressPreview(react) {
+        const breed = currentBreed();
+        const c = ui.dressPreview.getContext('2d');
+        c.clearRect(0, 0, ui.dressPreview.width, ui.dressPreview.height);
+        c.save();
+        c.translate(ui.dressPreview.width / 2, 92);
+        c.scale(0.95, 0.95);
+        drawDogFigure(c, breed, { time: 0, tailAngle: 0.6 });
+        c.restore();
+        ui.dressPreviewName.textContent = breed.name;
+        if (react) {
+          // Bounce the preview and burst hearts
+          ui.dressPreviewWrap.classList.remove('pop-bounce');
+          void ui.dressPreviewWrap.offsetWidth;
+          ui.dressPreviewWrap.classList.add('pop-bounce');
+          ui.dressHearts.innerHTML = '';
+          for (let i = 0; i < 8; i++) {
+            const s = document.createElement('span');
+            s.textContent = ['💛', '✨', '🐾'][i % 3];
+            s.style.cssText = `position:absolute;left:${15 + Math.random() * 70}%;top:${Math.random() * 40}%;font-size:${14 + Math.random() * 12}px;transition:all .8s ease-out;opacity:1`;
+            ui.dressHearts.appendChild(s);
+            requestAnimationFrame(() => {
+              s.style.transform = `translateY(-46px) rotate(${(Math.random() - 0.5) * 50}deg)`;
+              s.style.opacity = '0';
+            });
+          }
+          setTimeout(() => { ui.dressHearts.innerHTML = ''; }, 900);
+        }
+      }
+
       function renderDressGrid() {
         ui.dressTotal.textContent = state.totalScore.toLocaleString();
+        renderDressPreview(false);
         ui.dressGrid.innerHTML = '';
         for (const breed of BREEDS) {
           const unlocked = state.totalScore >= breed.need;
@@ -866,8 +949,9 @@
               state.selectedBreed = breed.id;
               localStorage.setItem(BREED_KEY, breed.id);
               audio.ensure();
-              audio.playCrunch();
+              audio.playLevelClear();
               renderDressGrid();
+              renderDressPreview(true);
             });
           }
           ui.dressGrid.appendChild(card);
@@ -882,6 +966,23 @@
       ui.dressBackBtn.addEventListener('click', () => {
         ui.dressOverlay.classList.add('hidden');
         ui.titleOverlay.classList.remove('hidden');
+      });
+      ui.quitBtn.addEventListener('click', () => {
+        if (state.phase !== PHASE.PLAYING) return;
+        setHolding(false);
+        state.paused = true;
+        ui.quitOverlay.classList.remove('hidden');
+      });
+      ui.quitNoBtn.addEventListener('click', () => {
+        state.paused = false;
+        ui.quitOverlay.classList.add('hidden');
+      });
+      ui.quitYesBtn.addEventListener('click', () => {
+        state.paused = false;
+        ui.quitOverlay.classList.add('hidden');
+        saveHighScore();
+        saveRunScore();
+        goToTitle();
       });
       ui.retryBtn.addEventListener('click', startGame);
       ui.titleBtn.addEventListener('click', goToTitle);
@@ -935,6 +1036,7 @@
       // 8. Update Loop
       // ============================================================
       function update(dt) {
+        if (state.paused) return;
         state.time += dt;
         state.tailAngle += dt * (state.isHolding ? 14 : 4);
 
