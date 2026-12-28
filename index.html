@@ -306,7 +306,7 @@
       </div>
     </footer>
     <!-- Bump this version on every update -->
-    <div class="absolute bottom-1 right-2 text-[9px] font-bold text-[#b89a76] select-none pointer-events-none">v1.10</div>
+    <div class="absolute bottom-1 right-2 text-[9px] font-bold text-[#b89a76] select-none pointer-events-none">v1.11</div>
   </div>
 
   <script>
@@ -376,23 +376,23 @@
       // Dog breeds unlocked by cumulative score. Drawing reuses the
       // default dog's flat style; only colors / ears / tail / size differ.
       const BREEDS = [
-        { id: 'default', name: 'いつもの犬', need: 0,
+        { id: 'default', leg: '#e6b47e', name: 'いつもの犬', need: 0,
           body: '#f2c48d', head: '#f5ca95', ear: '#c98849', innerEar: '#e8b07d',
           chest: '#fff5e6', snout: '#fff6e8', tail: '#e0a96d',
           earType: 'floppy', tailType: 'normal', scale: 1, headW: 50, bodyW: 94 },
-        { id: 'pomeranian', name: 'ポメラニアン', need: 5000,
+        { id: 'pomeranian', leg: '#ef8f31', name: 'ポメラニアン', need: 5000,
           body: '#f59a3c', head: '#f7a94b', ear: '#e8892b', innerEar: '#ffc98a',
           chest: '#ffd9a8', snout: '#ffe3bd', tail: '#f7a94b',
           earType: 'pointySmall', tailType: 'fluffyCurl', scale: 1.02, headW: 48, bodyW: 102 },
-        { id: 'chihuahua', name: 'チワワ', need: 10000,
+        { id: 'chihuahua', leg: '#ecd09c', name: 'チワワ', need: 10000,
           body: '#f2d5a0', head: '#f6ddae', ear: '#e8bd7f', innerEar: '#f6c6c6',
           chest: '#fff6e6', snout: '#fff8ec', tail: '#e8bd7f',
           earType: 'bigPointy', tailType: 'thin', scale: 0.9, headW: 46, bodyW: 82 },
-        { id: 'french', name: 'フレブル', need: 15000,
+        { id: 'french', leg: '#e9d8bd', name: 'フレブル', need: 15000,
           body: '#f0e0c8', head: '#f4e7d2', ear: '#e6cfae', innerEar: '#f6c6c6',
           chest: '#fffaf0', snout: '#e8d3b8', tail: '#e6cfae',
           earType: 'bat', tailType: 'short', scale: 1.05, headW: 54, bodyW: 102 },
-        { id: 'golden', name: 'ゴールデン', need: 20000,
+        { id: 'golden', leg: '#e5a848', name: 'ゴールデン', need: 20000,
           body: '#eeb254', head: '#f3bc62', ear: '#dda03f', innerEar: '#f3cd8a',
           chest: '#ffe1a8', snout: '#ffedc9', tail: '#eeb254',
           earType: 'floppyLong', tailType: 'feathery', scale: 1.1, headW: 51, bodyW: 98 },
@@ -1503,44 +1503,31 @@
         c.save();
         c.scale(breed.scale, breed.scale);
 
-        // Tail (behind body)
-        const tailSwing = Math.sin(opts.tailAngle || 0) * 0.35;
+        // Tail low behind the body, tip showing at the side
+        const wag = Math.sin(opts.tailAngle || 0) * 3;
         c.fillStyle = breed.tail;
+        c.beginPath();
         if (breed.tailType === 'fluffyCurl') {
-          c.beginPath();
-          c.arc(46, 26, 17, 0, Math.PI * 2);
-          c.arc(54, 12, 14, 0, Math.PI * 2);
-          c.arc(42, 8, 12, 0, Math.PI * 2);
-          c.fill();
+          c.arc(52, 72 + wag, 16, 0, Math.PI * 2);
+          c.arc(60, 56 + wag, 14, 0, Math.PI * 2);
+          c.arc(54, 42 + wag, 12, 0, Math.PI * 2);
         } else if (breed.tailType === 'thin') {
-          c.save();
-          c.translate(38, 44);
-          c.rotate(0.5 + tailSwing);
-          roundRectOn(c, -3, -32, 7, 34, 3);
-          c.restore();
+          c.ellipse(46, 78 + wag, 5, 16, 0.7, 0, Math.PI * 2);
         } else if (breed.tailType === 'short') {
-          c.beginPath();
-          c.arc(46, 52, 9, 0, Math.PI * 2);
-          c.fill();
+          c.arc(50, 80, 9, 0, Math.PI * 2);
         } else if (breed.tailType === 'feathery') {
-          c.save();
-          c.translate(44, 42);
-          c.rotate(0.55 + tailSwing);
-          c.beginPath();
-          c.ellipse(0, -16, 11, 24, 0, 0, Math.PI * 2);
-          c.fill();
-          c.restore();
+          c.ellipse(56, 76 + wag, 13, 24, 0.6, 0, Math.PI * 2);
         } else {
-          c.save();
-          c.translate(42, 40);
-          c.rotate(tailSwing);
-          roundRectOn(c, -6, -34, 16, 36, 8);
-          c.restore();
+          c.ellipse(52, 80 + wag, 9, 18, 0.7, 0, Math.PI * 2);
         }
+        c.fill();
 
-        // Body
+        // Body: wide sitting shape
         c.fillStyle = breed.body;
-        roundRectOn(c, -breed.bodyW / 2, 24, breed.bodyW, 70, 36);
+        roundRectOn(c, -breed.bodyW / 2, 32, breed.bodyW, 64, 30);
+        c.beginPath();
+        c.ellipse(0, 88, breed.bodyW / 2, 14, 0, 0, Math.PI * 2);
+        c.fill();
         if (breed.id === 'pomeranian') {
           // Extra fluff around the body and head
           c.beginPath();
@@ -1553,13 +1540,17 @@
         // Chest fur
         c.fillStyle = breed.chest;
         c.beginPath();
-        c.ellipse(0, 56, 19, 22, 0, 0, Math.PI * 2);
+        c.ellipse(0, 62, 17, 19, 0, 0, Math.PI * 2);
         c.fill();
 
-        // Front paws
+        // Front legs and paws
+        c.fillStyle = breed.leg;
+        roundRectOn(c, -34, 62, 18, 30, 9);
+        roundRectOn(c, 16, 62, 18, 30, 9);
+        c.fillStyle = breed.chest;
         c.beginPath();
-        c.ellipse(-22, 90, 14, 9, 0, 0, Math.PI * 2);
-        c.ellipse(22, 90, 14, 9, 0, 0, Math.PI * 2);
+        c.ellipse(-25, 92, 14, 8, 0, 0, Math.PI * 2);
+        c.ellipse(25, 92, 14, 8, 0, 0, Math.PI * 2);
         c.fill();
 
         // Head (bobs when eating)
@@ -1570,11 +1561,10 @@
         // Ears
         c.fillStyle = breed.ear;
         if (breed.earType === 'floppy' || breed.earType === 'floppyLong') {
-          const ry = breed.earType === 'floppyLong' ? 34 : 28;
-          const ey = breed.earType === 'floppyLong' ? 8 : 2;
+          const ry = breed.earType === 'floppyLong' ? 36 : 30;
           c.beginPath();
-          c.ellipse(-(breed.headW - 4), ey, 17, ry, -0.35, 0, Math.PI * 2);
-          c.ellipse(breed.headW - 4, ey, 17, ry, 0.35, 0, Math.PI * 2);
+          c.ellipse(-(breed.headW - 2), 10, 16, ry, -0.25, 0, Math.PI * 2);
+          c.ellipse(breed.headW - 2, 10, 16, ry, 0.25, 0, Math.PI * 2);
           c.fill();
         } else if (breed.earType === 'bat') {
           c.beginPath();
@@ -1612,8 +1602,18 @@
         // Head
         c.fillStyle = breed.head;
         c.beginPath();
-        c.ellipse(0, 0, breed.headW, breed.id === 'french' ? 36 : 38, 0, 0, Math.PI * 2);
+        c.ellipse(0, 0, breed.headW, breed.id === 'french' ? 38 : 42, 0, 0, Math.PI * 2);
         c.fill();
+        if (breed.id === 'pomeranian') {
+          c.beginPath();
+          for (const [fx, fy] of [[-44, 18], [44, 18], [-30, 34], [30, 34]]) {
+            c.arc(fx, fy, 14, 0, Math.PI * 2);
+          }
+          c.fill();
+          c.beginPath();
+          c.ellipse(0, 0, breed.headW - 6, 38, 0, 0, Math.PI * 2);
+          c.fill();
+        }
 
         // Snout patch
         c.fillStyle = breed.snout;
@@ -1652,13 +1652,13 @@
           c.stroke();
         } else {
           c.beginPath();
-          c.arc(-16, -4, 6.5, 0, Math.PI * 2);
-          c.arc(16, -4, 6.5, 0, Math.PI * 2);
+          c.arc(-18, -5, 6.5, 0, Math.PI * 2);
+          c.arc(18, -5, 6.5, 0, Math.PI * 2);
           c.fill();
           c.fillStyle = '#ffffff';
           c.beginPath();
-          c.arc(-18, -6, 2.5, 0, Math.PI * 2);
-          c.arc(14, -6, 2.5, 0, Math.PI * 2);
+          c.arc(-20, -7, 2.5, 0, Math.PI * 2);
+          c.arc(16, -7, 2.5, 0, Math.PI * 2);
           c.fill();
         }
 
