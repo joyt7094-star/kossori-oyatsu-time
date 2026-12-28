@@ -158,10 +158,16 @@
             class="game-btn primary-btn w-full py-4 rounded-2xl text-white text-2xl font-black tracking-wide mt-2">
             スタート！
           </button>
-          <button id="howToBtn" type="button"
-            class="text-sm font-extrabold text-[#967353] underline underline-offset-4 py-1">
-            あそびかた
-          </button>
+          <div class="flex items-center gap-6">
+            <button id="howToBtn" type="button"
+              class="text-sm font-extrabold text-[#967353] underline underline-offset-4 py-1">
+              あそびかた
+            </button>
+            <button id="dressBtn" type="button"
+              class="text-sm font-extrabold text-[#967353] underline underline-offset-4 py-1">
+              🐶 きせかえ
+            </button>
+          </div>
         </div>
       </div>
 
@@ -198,6 +204,19 @@
         </div>
       </div>
 
+      <!-- Dress-up (breed) Overlay -->
+      <div id="dressOverlay" class="hidden absolute inset-0 bg-[#fdf5e6]/92 backdrop-blur-[3px] flex flex-col items-center justify-center p-5 text-center z-20 overflow-y-auto">
+        <div class="bg-white/95 rounded-3xl border-4 border-[#e5c9a1] shadow-2xl p-5 max-w-sm w-full flex flex-col items-center gap-3 my-auto">
+          <h2 class="text-2xl font-black text-[#5c3d22]">きせかえ</h2>
+          <p class="text-xs font-bold text-[#9a7b5c]">累計スコア <span id="dressTotal" class="text-[#c46a1b] text-sm">0</span> 点</p>
+          <div id="dressGrid" class="grid grid-cols-3 gap-2 w-full"></div>
+          <button id="dressBackBtn" type="button"
+            class="text-sm font-extrabold text-[#967353] underline underline-offset-4 py-1">
+            もどる
+          </button>
+        </div>
+      </div>
+
       <!-- Game Over Overlay -->
       <div id="gameOverOverlay" class="hidden absolute inset-0 bg-[#3a2315]/55 backdrop-blur-[3px] flex flex-col items-center justify-center p-5 text-center z-20">
         <div class="bg-white rounded-3xl border-4 border-[#f2c4a8] shadow-2xl p-6 sm:p-8 max-w-sm w-full flex flex-col items-center gap-4 pop-bounce">
@@ -222,6 +241,11 @@
               <div class="text-[10px] font-bold text-[#9a7b5c]">到達Lv</div>
               <div id="finalLevel" class="text-lg font-black text-[#4a3525] tabular-nums">1</div>
             </div>
+          </div>
+
+          <div class="w-full">
+            <p id="unlockBadge" class="hidden bg-[#fff0c4] text-[#b36b00] border border-[#f5c75d] text-sm font-black px-3 py-1.5 rounded-full mb-2"></p>
+            <p id="rewardInfo" class="text-xs font-bold text-[#9a7b5c]"></p>
           </div>
 
           <button id="retryBtn" type="button"
@@ -255,7 +279,7 @@
       </div>
     </footer>
     <!-- Bump this version on every update -->
-    <div class="absolute bottom-1 right-2 text-[9px] font-bold text-[#b89a76] select-none pointer-events-none">v1.6</div>
+    <div class="absolute bottom-1 right-2 text-[9px] font-bold text-[#b89a76] select-none pointer-events-none">v1.7</div>
   </div>
 
   <script>
@@ -298,10 +322,50 @@
         finalSnacks: document.getElementById('finalSnacks'),
         finalLevel: document.getElementById('finalLevel'),
         newRecordBadge: document.getElementById('newRecordBadge'),
+        dressBtn: document.getElementById('dressBtn'),
+        dressOverlay: document.getElementById('dressOverlay'),
+        dressGrid: document.getElementById('dressGrid'),
+        dressTotal: document.getElementById('dressTotal'),
+        dressBackBtn: document.getElementById('dressBackBtn'),
+        rewardInfo: document.getElementById('rewardInfo'),
+        unlockBadge: document.getElementById('unlockBadge'),
       };
 
       const HIGH_SCORE_KEY = 'kossori_oyatsu_highscore_v1';
       const PLAYED_KEY = 'kossori_oyatsu_played_v1';
+      const TOTAL_SCORE_KEY = 'kossori_oyatsu_total_score_v1';
+      const BREED_KEY = 'kossori_oyatsu_breed_v1';
+
+      // Dog breeds unlocked by cumulative score. Drawing reuses the
+      // default dog's flat style; only colors / ears / tail / size differ.
+      const BREEDS = [
+        { id: 'default', name: 'いつもの犬', need: 0,
+          body: '#f2c48d', head: '#f5ca95', ear: '#c98849', innerEar: '#e8b07d',
+          chest: '#fff5e6', snout: '#fff6e8', tail: '#e0a96d',
+          earType: 'floppy', tailType: 'normal', scale: 1, headW: 44, bodyW: 84 },
+        { id: 'pomeranian', name: 'ポメラニアン', need: 300,
+          body: '#f59a3c', head: '#f7a94b', ear: '#e8892b', innerEar: '#ffc98a',
+          chest: '#ffd9a8', snout: '#ffe3bd', tail: '#f7a94b',
+          earType: 'pointySmall', tailType: 'fluffyCurl', scale: 1.02, headW: 42, bodyW: 92 },
+        { id: 'chihuahua', name: 'チワワ', need: 800,
+          body: '#f2d5a0', head: '#f6ddae', ear: '#e8bd7f', innerEar: '#f6c6c6',
+          chest: '#fff6e6', snout: '#fff8ec', tail: '#e8bd7f',
+          earType: 'bigPointy', tailType: 'thin', scale: 0.88, headW: 40, bodyW: 72 },
+        { id: 'french', name: 'フレブル', need: 2000,
+          body: '#f0e0c8', head: '#f4e7d2', ear: '#e6cfae', innerEar: '#f6c6c6',
+          chest: '#fffaf0', snout: '#e8d3b8', tail: '#e6cfae',
+          earType: 'bat', tailType: 'short', scale: 1.05, headW: 48, bodyW: 92 },
+        { id: 'golden', name: 'ゴールデン', need: 4000,
+          body: '#eeb254', head: '#f3bc62', ear: '#dda03f', innerEar: '#f3cd8a',
+          chest: '#ffe1a8', snout: '#ffedc9', tail: '#eeb254',
+          earType: 'floppyLong', tailType: 'feathery', scale: 1.12, headW: 45, bodyW: 88 },
+      ];
+      function currentBreed() {
+        return BREEDS.find(b => b.id === state.selectedBreed) || BREEDS[0];
+      }
+      function nextBreed() {
+        return BREEDS.find(b => state.totalScore < b.need) || null;
+      }
 
       // Snack catalog with bite duration (seconds), score, and drawing style
       const SNACKS = [
@@ -427,6 +491,9 @@
         phase: PHASE.TITLE,
         score: 0,
         highScore: Number(localStorage.getItem(HIGH_SCORE_KEY) || 0),
+        totalScore: Number(localStorage.getItem(TOTAL_SCORE_KEY) || 0),
+        selectedBreed: localStorage.getItem(BREED_KEY) || 'default',
+        scoreSaved: false,
         level: 1,
         hearts: 3,
         snacksEatenTotal: 0,
@@ -592,6 +659,7 @@
         audio.ensure();
         state.phase = PHASE.PLAYING;
         state.score = 0;
+        state.scoreSaved = false;
         state.level = 1;
         state.hearts = 3;
         state.snacksEatenTotal = 0;
@@ -607,6 +675,7 @@
         localStorage.setItem(PLAYED_KEY, '1');
         ui.titleOverlay.classList.add('hidden');
         ui.rulesOverlay.classList.add('hidden');
+        ui.dressOverlay.classList.add('hidden');
         ui.gameOverOverlay.classList.add('hidden');
         setEatVisible(true);
         ui.levelClearToast.classList.add('hidden');
@@ -681,6 +750,7 @@
         ui.eatBtn.classList.remove('pressed');
         ui.gameOverOverlay.classList.add('hidden');
         ui.rulesOverlay.classList.add('hidden');
+        ui.dressOverlay.classList.add('hidden');
         ui.levelClearToast.classList.add('hidden');
         ui.titleOverlay.classList.remove('hidden');
         setEatVisible(false);
@@ -692,6 +762,26 @@
         state.isHolding = false;
         ui.eatBtn.classList.remove('pressed');
         const isNew = saveHighScore();
+        // Add this run to the cumulative score (once) and check unlocks
+        let newlyUnlocked = [];
+        if (!state.scoreSaved) {
+          state.scoreSaved = true;
+          const before = state.totalScore;
+          state.totalScore += state.score;
+          localStorage.setItem(TOTAL_SCORE_KEY, String(state.totalScore));
+          newlyUnlocked = BREEDS.filter(b => before < b.need && state.totalScore >= b.need);
+        }
+        if (newlyUnlocked.length) {
+          ui.unlockBadge.textContent = '🎉 ' + newlyUnlocked.map(b => b.name).join('・') + ' が解放された！';
+          ui.unlockBadge.classList.remove('hidden');
+          audio.playLevelClear();
+        } else {
+          ui.unlockBadge.classList.add('hidden');
+        }
+        const nb = nextBreed();
+        ui.rewardInfo.textContent = nb
+          ? `累計 ${state.totalScore.toLocaleString()} 点 ・ 次のご褒美「${nb.name}」まであと ${(nb.need - state.totalScore).toLocaleString()} 点`
+          : `累計 ${state.totalScore.toLocaleString()} 点 ・ 全犬種コンプリート！`;
         ui.finalScore.textContent = String(state.score);
         ui.finalSnacks.textContent = String(state.snacksEatenTotal);
         ui.finalLevel.textContent = String(state.level);
@@ -746,6 +836,51 @@
       ui.rulesStartBtn.addEventListener('click', startGame);
       ui.rulesBackBtn.addEventListener('click', () => {
         ui.rulesOverlay.classList.add('hidden');
+        ui.titleOverlay.classList.remove('hidden');
+      });
+      function renderDressGrid() {
+        ui.dressTotal.textContent = state.totalScore.toLocaleString();
+        ui.dressGrid.innerHTML = '';
+        for (const breed of BREEDS) {
+          const unlocked = state.totalScore >= breed.need;
+          const selected = state.selectedBreed === breed.id;
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = 'flex flex-col items-center gap-1 rounded-2xl p-2 border-2 ' +
+            (selected ? 'bg-[#fff0c4] border-[#f5b642]' : unlocked ? 'bg-[#faf1e3] border-[#ecd9be]' : 'bg-[#f3ede3] border-[#e3d8c6] opacity-70');
+          const cv = document.createElement('canvas');
+          cv.width = 144; cv.height = 132;
+          cv.style.width = '72px'; cv.style.height = '66px';
+          if (!unlocked) cv.style.filter = 'grayscale(1)';
+          card.appendChild(cv);
+          const label = document.createElement('div');
+          label.className = 'text-[11px] font-black text-[#6e5034] leading-tight';
+          label.textContent = breed.name;
+          card.appendChild(label);
+          const sub = document.createElement('div');
+          sub.className = 'text-[10px] font-bold ' + (selected ? 'text-[#b36b00]' : 'text-[#9a7b5c]');
+          sub.textContent = selected ? '選択中' : unlocked ? 'タップで選ぶ' : `あと${(breed.need - state.totalScore).toLocaleString()}点`;
+          card.appendChild(sub);
+          if (unlocked) {
+            card.addEventListener('click', () => {
+              state.selectedBreed = breed.id;
+              localStorage.setItem(BREED_KEY, breed.id);
+              audio.ensure();
+              audio.playCrunch();
+              renderDressGrid();
+            });
+          }
+          ui.dressGrid.appendChild(card);
+          drawBreedPreview(cv, breed);
+        }
+      }
+      ui.dressBtn.addEventListener('click', () => {
+        renderDressGrid();
+        ui.titleOverlay.classList.add('hidden');
+        ui.dressOverlay.classList.remove('hidden');
+      });
+      ui.dressBackBtn.addEventListener('click', () => {
+        ui.dressOverlay.classList.add('hidden');
         ui.titleOverlay.classList.remove('hidden');
       });
       ui.retryBtn.addEventListener('click', startGame);
@@ -1255,149 +1390,253 @@
         }
       }
 
-      function drawDog(w, h) {
-        const dx = w * 0.5;
-        // Interpolate Y between hidden under table and standing up at table
-        const hiddenY = h * 0.84;
-        const eatY = h * 0.62;
-        const dy = hiddenY + (eatY - hiddenY) * state.dogPos;
-        const isEating = state.isHolding && state.dogPos > 0.5;
-        const isGuilty = state.guiltyTimer > 0;
+      // Draws one dog (front view) centered at origin, in the default
+      // dog's flat style. Breed only changes colors / ears / tail / size.
+      function drawDogFigure(c, breed, opts) {
+        const isEating = !!opts.isEating;
+        const isGuilty = !!opts.isGuilty;
+        c.save();
+        c.scale(breed.scale, breed.scale);
 
-        ctx.save();
-        ctx.translate(dx, dy);
+        // Tail (behind body)
+        const tailSwing = Math.sin(opts.tailAngle || 0) * 0.35;
+        c.fillStyle = breed.tail;
+        if (breed.tailType === 'fluffyCurl') {
+          c.beginPath();
+          c.arc(46, 26, 17, 0, Math.PI * 2);
+          c.arc(54, 12, 14, 0, Math.PI * 2);
+          c.arc(42, 8, 12, 0, Math.PI * 2);
+          c.fill();
+        } else if (breed.tailType === 'thin') {
+          c.save();
+          c.translate(38, 44);
+          c.rotate(0.5 + tailSwing);
+          roundRectOn(c, -3, -32, 7, 34, 3);
+          c.restore();
+        } else if (breed.tailType === 'short') {
+          c.beginPath();
+          c.arc(46, 52, 9, 0, Math.PI * 2);
+          c.fill();
+        } else if (breed.tailType === 'feathery') {
+          c.save();
+          c.translate(44, 42);
+          c.rotate(0.55 + tailSwing);
+          c.beginPath();
+          c.ellipse(0, -16, 11, 24, 0, 0, Math.PI * 2);
+          c.fill();
+          c.restore();
+        } else {
+          c.save();
+          c.translate(42, 40);
+          c.rotate(tailSwing);
+          roundRectOn(c, -6, -34, 16, 36, 8);
+          c.restore();
+        }
 
-        // Wagging tail
-        const tailSwing = Math.sin(state.tailAngle) * 0.35;
-        ctx.save();
-        ctx.translate(42, 40);
-        ctx.rotate(tailSwing);
-        ctx.fillStyle = '#e0a96d';
-        roundRect(-6, -34, 16, 36, 8, true, false);
-        ctx.restore();
+        // Body
+        c.fillStyle = breed.body;
+        roundRectOn(c, -breed.bodyW / 2, 22, breed.bodyW, 72, 34);
+        if (breed.id === 'pomeranian') {
+          // Extra fluff around the body
+          c.beginPath();
+          for (const [fx, fy] of [[-40, 40], [-44, 62], [-36, 84], [40, 40], [44, 62], [36, 84], [-20, 92], [20, 92]]) {
+            c.arc(fx, fy, 14, 0, Math.PI * 2);
+          }
+          c.fill();
+        }
 
-        // Fluffy body
-        ctx.fillStyle = '#f2c48d';
-        roundRect(-42, 22, 84, 72, 34, true, false);
+        // Chest fur
+        c.fillStyle = breed.chest;
+        c.beginPath();
+        c.ellipse(0, 48, 22, 24, 0, 0, Math.PI * 2);
+        c.fill();
 
-        // White chest fur
-        ctx.fillStyle = '#fff5e6';
-        ctx.beginPath();
-        ctx.ellipse(0, 48, 22, 24, 0, 0, Math.PI * 2);
-        ctx.fill();
+        // Head (bobs when eating)
+        const headBob = isEating ? Math.sin(opts.time * 26) * 4 : 0;
+        c.save();
+        c.translate(0, headBob);
 
-        // Head bob when eating
-        const headBob = isEating ? Math.sin(state.time * 26) * 4 : 0;
-        ctx.save();
-        ctx.translate(0, headBob);
-
-        // Floppy ears
-        ctx.fillStyle = '#c98849';
-        ctx.beginPath();
-        ctx.ellipse(-40, 2, 16, 28, -0.35, 0, Math.PI * 2);
-        ctx.ellipse(40, 2, 16, 28, 0.35, 0, Math.PI * 2);
-        ctx.fill();
+        // Ears
+        c.fillStyle = breed.ear;
+        if (breed.earType === 'floppy' || breed.earType === 'floppyLong') {
+          const ry = breed.earType === 'floppyLong' ? 34 : 28;
+          const ey = breed.earType === 'floppyLong' ? 8 : 2;
+          c.beginPath();
+          c.ellipse(-40, ey, 16, ry, -0.35, 0, Math.PI * 2);
+          c.ellipse(40, ey, 16, ry, 0.35, 0, Math.PI * 2);
+          c.fill();
+        } else if (breed.earType === 'bat') {
+          c.beginPath();
+          c.ellipse(-33, -30, 15, 27, -0.18, 0, Math.PI * 2);
+          c.ellipse(33, -30, 15, 27, 0.18, 0, Math.PI * 2);
+          c.fill();
+          c.fillStyle = breed.innerEar;
+          c.beginPath();
+          c.ellipse(-33, -30, 8, 18, -0.18, 0, Math.PI * 2);
+          c.ellipse(33, -30, 8, 18, 0.18, 0, Math.PI * 2);
+          c.fill();
+        } else {
+          // Pointy ears (small for Pomeranian, big for Chihuahua)
+          const big = breed.earType === 'bigPointy';
+          const ex = big ? 30 : 25, ey = big ? -58 : -50, ew = big ? 17 : 13;
+          for (const s of [-1, 1]) {
+            c.beginPath();
+            c.moveTo(s * (ex - ew), -24);
+            c.lineTo(s * ex, ey);
+            c.lineTo(s * (ex + ew), -24);
+            c.closePath();
+            c.fill();
+          }
+          c.fillStyle = breed.innerEar;
+          for (const s of [-1, 1]) {
+            c.beginPath();
+            c.moveTo(s * (ex - ew * 0.55), -27);
+            c.lineTo(s * ex, ey + 12);
+            c.lineTo(s * (ex + ew * 0.55), -27);
+            c.closePath();
+            c.fill();
+          }
+        }
 
         // Head
-        ctx.fillStyle = '#f5ca95';
-        ctx.beginPath();
-        ctx.ellipse(0, 0, 44, 38, 0, 0, Math.PI * 2);
-        ctx.fill();
+        c.fillStyle = breed.head;
+        c.beginPath();
+        c.ellipse(0, 0, breed.headW, breed.id === 'french' ? 36 : 38, 0, 0, Math.PI * 2);
+        c.fill();
 
         // Snout patch
-        ctx.fillStyle = '#fff6e8';
-        ctx.beginPath();
-        ctx.ellipse(0, 12, 24, 18, 0, 0, Math.PI * 2);
-        ctx.fill();
+        c.fillStyle = breed.snout;
+        c.beginPath();
+        if (breed.id === 'french') c.ellipse(0, 14, 27, 15, 0, 0, Math.PI * 2);
+        else if (breed.id === 'chihuahua') c.ellipse(0, 12, 18, 14, 0, 0, Math.PI * 2);
+        else c.ellipse(0, 12, 24, 18, 0, 0, Math.PI * 2);
+        c.fill();
 
-        // Innocent halo when hiding & owner is looking!
-        if (!state.isHolding && state.ownerState === OWNER.LOOKING) {
-          ctx.strokeStyle = '#ffd43b';
-          ctx.lineWidth = 4;
-          ctx.beginPath();
-          ctx.ellipse(0, -48, 24, 7, 0, 0, Math.PI * 2);
-          ctx.stroke();
+        // Innocent halo when hiding & owner is looking
+        if (opts.halo) {
+          c.strokeStyle = '#ffd43b';
+          c.lineWidth = 4;
+          c.beginPath();
+          c.ellipse(0, -48, 24, 7, 0, 0, Math.PI * 2);
+          c.stroke();
         }
 
         // Eyes
-        ctx.fillStyle = '#332018';
+        c.fillStyle = '#332018';
         if (isGuilty) {
-          // Guilty squinted eyes
-          ctx.strokeStyle = '#332018';
-          ctx.lineWidth = 4;
-          ctx.beginPath();
-          ctx.moveTo(-22, -6); ctx.lineTo(-10, -2); ctx.lineTo(-22, 2);
-          ctx.moveTo(22, -6); ctx.lineTo(10, -2); ctx.lineTo(22, 2);
-          ctx.stroke();
+          c.strokeStyle = '#332018';
+          c.lineWidth = 4;
+          c.beginPath();
+          c.moveTo(-22, -6); c.lineTo(-10, -2); c.lineTo(-22, 2);
+          c.moveTo(22, -6); c.lineTo(10, -2); c.lineTo(22, 2);
+          c.stroke();
         } else if (isEating) {
-          // Happy munching eyes ^_^
-          ctx.strokeStyle = '#332018';
-          ctx.lineWidth = 4;
-          ctx.beginPath();
-          ctx.arc(-16, -2, 7, Math.PI, Math.PI * 2);
-          ctx.stroke();
-          ctx.beginPath();
-          ctx.arc(16, -2, 7, Math.PI, Math.PI * 2);
-          ctx.stroke();
+          c.strokeStyle = '#332018';
+          c.lineWidth = 4;
+          c.beginPath();
+          c.arc(-16, -2, 7, Math.PI, Math.PI * 2);
+          c.stroke();
+          c.beginPath();
+          c.arc(16, -2, 7, Math.PI, Math.PI * 2);
+          c.stroke();
         } else {
-          // Sparkling innocent puppy eyes
-          ctx.beginPath();
-          ctx.arc(-16, -4, 6.5, 0, Math.PI * 2);
-          ctx.arc(16, -4, 6.5, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = '#ffffff';
-          ctx.beginPath();
-          ctx.arc(-18, -6, 2.5, 0, Math.PI * 2);
-          ctx.arc(14, -6, 2.5, 0, Math.PI * 2);
-          ctx.fill();
+          c.beginPath();
+          c.arc(-16, -4, 6.5, 0, Math.PI * 2);
+          c.arc(16, -4, 6.5, 0, Math.PI * 2);
+          c.fill();
+          c.fillStyle = '#ffffff';
+          c.beginPath();
+          c.arc(-18, -6, 2.5, 0, Math.PI * 2);
+          c.arc(14, -6, 2.5, 0, Math.PI * 2);
+          c.fill();
         }
 
-        // Cute nose
-        ctx.fillStyle = '#3b241a';
-        ctx.beginPath();
-        ctx.ellipse(0, 7, 8, 6, 0, 0, Math.PI * 2);
-        ctx.fill();
+        // Nose
+        c.fillStyle = '#3b241a';
+        c.beginPath();
+        c.ellipse(0, 7, 8, 6, 0, 0, Math.PI * 2);
+        c.fill();
 
         // Mouth
-        ctx.strokeStyle = '#4a2e20';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
+        c.strokeStyle = '#4a2e20';
+        c.lineWidth = 3;
         if (isEating) {
-          ctx.fillStyle = '#e06c6c';
-          ctx.beginPath();
-          ctx.ellipse(0, 19, 8, 5 + Math.abs(Math.sin(state.time * 26)) * 4, 0, 0, Math.PI * 2);
-          ctx.fill();
+          c.fillStyle = '#e06c6c';
+          c.beginPath();
+          c.ellipse(0, 19, 8, 5 + Math.abs(Math.sin(opts.time * 26)) * 4, 0, 0, Math.PI * 2);
+          c.fill();
         } else {
-          ctx.arc(-5, 13, 5, 0, Math.PI);
-          ctx.stroke();
-          ctx.beginPath();
-          ctx.arc(5, 13, 5, 0, Math.PI);
-          ctx.stroke();
+          c.beginPath();
+          c.arc(-5, 13, 5, 0, Math.PI);
+          c.stroke();
+          c.beginPath();
+          c.arc(5, 13, 5, 0, Math.PI);
+          c.stroke();
         }
 
-        // Sweat drops when guilty
+        // Sweat drop when guilty
         if (isGuilty) {
-          ctx.fillStyle = '#74c0fc';
-          ctx.beginPath();
-          ctx.moveTo(32, -26);
-          ctx.quadraticCurveTo(40, -14, 32, -10);
-          ctx.quadraticCurveTo(24, -14, 32, -26);
-          ctx.fill();
+          c.fillStyle = '#74c0fc';
+          c.beginPath();
+          c.moveTo(32, -26);
+          c.quadraticCurveTo(40, -14, 32, -10);
+          c.quadraticCurveTo(24, -14, 32, -26);
+          c.fill();
         }
 
-        // Cute paws resting on table edge when eating
-        if (state.dogPos > 0.55) {
-          ctx.fillStyle = '#fff5e6';
-          ctx.strokeStyle = '#d49d63';
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.ellipse(-28, 22, 12, 9, 0, 0, Math.PI * 2);
-          ctx.ellipse(28, 22, 12, 9, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
+        // Paws on the table edge when eating
+        if (opts.paws) {
+          c.fillStyle = breed.chest;
+          c.strokeStyle = '#d49d63';
+          c.lineWidth = 2;
+          c.beginPath();
+          c.ellipse(-28, 22, 12, 9, 0, 0, Math.PI * 2);
+          c.ellipse(28, 22, 12, 9, 0, 0, Math.PI * 2);
+          c.fill();
+          c.stroke();
         }
 
-        ctx.restore();
+        c.restore();
+        c.restore();
+      }
+
+      // roundRect helper for an arbitrary context (fill only)
+      function roundRectOn(c, x, y, w, h, r) {
+        c.beginPath();
+        c.moveTo(x + r, y);
+        c.arcTo(x + w, y, x + w, y + h, r);
+        c.arcTo(x + w, y + h, x, y + h, r);
+        c.arcTo(x, y + h, x, y, r);
+        c.arcTo(x, y, x + w, y, r);
+        c.closePath();
+        c.fill();
+      }
+
+      function drawBreedPreview(cv, breed) {
+        const c = cv.getContext('2d');
+        c.clearRect(0, 0, cv.width, cv.height);
+        c.save();
+        c.translate(cv.width / 2, 58);
+        c.scale(0.62, 0.62);
+        drawDogFigure(c, breed, { time: 0, tailAngle: 0.6 });
+        c.restore();
+      }
+
+      function drawDog(w, h) {
+        const dx = w * 0.5;
+        const hiddenY = h * 0.84;
+        const eatY = h * 0.62;
+        const dy = hiddenY + (eatY - hiddenY) * state.dogPos;
+        ctx.save();
+        ctx.translate(dx, dy);
+        drawDogFigure(ctx, currentBreed(), {
+          isEating: state.isHolding && state.dogPos > 0.5,
+          isGuilty: state.guiltyTimer > 0,
+          halo: !state.isHolding && state.ownerState === OWNER.LOOKING,
+          paws: state.dogPos > 0.55,
+          time: state.time,
+          tailAngle: state.tailAngle,
+        });
         ctx.restore();
       }
 
