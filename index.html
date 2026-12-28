@@ -172,7 +172,6 @@
               🐶 きせかえ
             </button>
           </div>
-          <p id="titleTotal" class="text-xs font-bold text-[#9a7b5c]"></p>
         </div>
       </div>
 
@@ -306,7 +305,7 @@
       </div>
     </footer>
     <!-- Bump this version on every update -->
-    <div class="absolute bottom-1 right-2 text-[9px] font-bold text-[#b89a76] select-none pointer-events-none">v1.12</div>
+    <div class="absolute bottom-1 right-2 text-[9px] font-bold text-[#b89a76] select-none pointer-events-none">v1.13</div>
   </div>
 
   <script>
@@ -360,7 +359,6 @@
         quitOverlay: document.getElementById('quitOverlay'),
         quitYesBtn: document.getElementById('quitYesBtn'),
         quitNoBtn: document.getElementById('quitNoBtn'),
-        titleTotal: document.getElementById('titleTotal'),
         dressPreview: document.getElementById('dressPreview'),
         dressPreviewName: document.getElementById('dressPreviewName'),
         dressPreviewWrap: document.getElementById('dressPreviewWrap'),
@@ -389,7 +387,7 @@
           chest: '#fff6e6', snout: '#fff8ec', tail: '#e8bd7f',
           earType: 'bigPointy', tailType: 'thin', scale: 0.9, headW: 46, bodyW: 82 },
         { id: 'french', leg: '#e9d8bd', name: 'フレブル', need: 15000,
-          body: '#f0e0c8', head: '#f4e7d2', ear: '#e6cfae', innerEar: '#f6c6c6',
+          body: '#f0e0c8', head: '#f4e7d2', ear: '#3a3230', innerEar: '#f6c6c6',
           chest: '#fffaf0', snout: '#e8d3b8', tail: '#e6cfae',
           earType: 'bat', tailType: 'short', scale: 1.05, headW: 54, bodyW: 102 },
         { id: 'golden', leg: '#dd9426', name: 'ゴールデン', need: 20000,
@@ -397,12 +395,6 @@
           chest: '#ffd98f', snout: '#ffe9bd', tail: '#e79a2e',
           earType: 'floppyLong', tailType: 'feathery', scale: 1.18, headW: 51, bodyW: 100 },
       ];
-      function updateTitleTotal() {
-        const nb = BREEDS.find(b => state.totalScore < b.need);
-        ui.titleTotal.textContent = nb
-          ? `累計スコア ${state.totalScore.toLocaleString()} 点 ・ 次の犬種「${nb.name}」まであと ${(nb.need - state.totalScore).toLocaleString()} 点`
-          : `累計スコア ${state.totalScore.toLocaleString()} 点 ・ 全犬種コンプリート！`;
-      }
       function currentBreed() {
         return BREEDS.find(b => b.id === state.selectedBreed) || BREEDS[0];
       }
@@ -579,7 +571,6 @@
       };
 
       ui.highScore.textContent = String(state.highScore);
-      updateTitleTotal();
 
       // ============================================================
       // 4. Helper Functions
@@ -804,8 +795,7 @@
         ui.levelClearToast.classList.add('hidden');
         ui.titleOverlay.classList.remove('hidden');
         setEatVisible(false);
-        updateTitleTotal();
-        updateHUD();
+          updateHUD();
       }
 
       // Adds this run's score to the cumulative total (once per run).
@@ -816,8 +806,7 @@
         const before = state.totalScore;
         state.totalScore += state.score;
         localStorage.setItem(TOTAL_SCORE_KEY, String(state.totalScore));
-        updateTitleTotal();
-        return BREEDS.filter(b => before < b.need && state.totalScore >= b.need);
+          return BREEDS.filter(b => before < b.need && state.totalScore >= b.need);
       }
 
       function endGame() {
