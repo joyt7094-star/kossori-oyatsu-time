@@ -210,7 +210,7 @@
     </main>
 
     <!-- Bottom Control Area -->
-    <footer class="flex flex-col items-center gap-1 pb-1">
+    <footer id="eatFooter" class="hidden flex-col items-center gap-1 pb-1">
       <button id="eatBtn" type="button"
         class="game-btn eat-btn w-full py-4 sm:py-5 rounded-2xl text-white font-black text-lg sm:text-xl tracking-wide flex items-center justify-center gap-2 cursor-pointer">
         <span>🍪</span>
@@ -242,6 +242,7 @@
         statusBadge: document.getElementById('statusBadge'),
         muteBtn: document.getElementById('muteBtn'),
         eatBtn: document.getElementById('eatBtn'),
+        eatFooter: document.getElementById('eatFooter'),
         startBtn: document.getElementById('startBtn'),
         retryBtn: document.getElementById('retryBtn'),
         titleBtn: document.getElementById('titleBtn'),
@@ -540,6 +541,12 @@
       // ============================================================
       // 5. Game Flow Actions
       // ============================================================
+      function setEatVisible(visible) {
+        ui.eatFooter.classList.toggle('hidden', !visible);
+        ui.eatFooter.classList.toggle('flex', visible);
+        requestAnimationFrame(resizeCanvas);
+      }
+
       function startGame() {
         audio.ensure();
         state.phase = PHASE.PLAYING;
@@ -558,6 +565,7 @@
 
         ui.titleOverlay.classList.add('hidden');
         ui.gameOverOverlay.classList.add('hidden');
+        setEatVisible(true);
         ui.levelClearToast.classList.add('hidden');
         updateHUD();
       }
@@ -631,6 +639,7 @@
         ui.gameOverOverlay.classList.add('hidden');
         ui.levelClearToast.classList.add('hidden');
         ui.titleOverlay.classList.remove('hidden');
+        setEatVisible(false);
         updateHUD();
       }
 
@@ -644,6 +653,7 @@
         ui.finalLevel.textContent = String(state.level);
         ui.newRecordBadge.classList.toggle('hidden', !isNew);
         ui.gameOverOverlay.classList.remove('hidden');
+        setEatVisible(false);
         updateHUD();
       }
 
