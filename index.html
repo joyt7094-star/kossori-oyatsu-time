@@ -194,6 +194,10 @@
             class="game-btn primary-btn w-full py-3.5 rounded-2xl text-white text-xl font-black tracking-wide">
             もう一回！
           </button>
+          <button id="titleBtn" type="button"
+            class="game-btn w-full py-3 rounded-2xl bg-[#f7ecdb] hover:bg-[#efe0c8] border-2 border-[#dec8aa] text-[#6e5034] text-base font-black tracking-wide">
+            タイトルに戻る
+          </button>
         </div>
       </div>
 
@@ -240,6 +244,7 @@
         eatBtn: document.getElementById('eatBtn'),
         startBtn: document.getElementById('startBtn'),
         retryBtn: document.getElementById('retryBtn'),
+        titleBtn: document.getElementById('titleBtn'),
         titleOverlay: document.getElementById('titleOverlay'),
         gameOverOverlay: document.getElementById('gameOverOverlay'),
         levelClearToast: document.getElementById('levelClearToast'),
@@ -615,6 +620,20 @@
         }, 1100);
       }
 
+      function goToTitle() {
+        state.phase = PHASE.TITLE;
+        state.isHolding = false;
+        state.timeUpPending = false;
+        state.ownerState = OWNER.SAFE;
+        state.ownerTurn = 0;
+        state.guiltyTimer = 0;
+        ui.eatBtn.classList.remove('pressed');
+        ui.gameOverOverlay.classList.add('hidden');
+        ui.levelClearToast.classList.add('hidden');
+        ui.titleOverlay.classList.remove('hidden');
+        updateHUD();
+      }
+
       function endGame() {
         state.phase = PHASE.GAME_OVER;
         state.isHolding = false;
@@ -659,6 +678,7 @@
       // ============================================================
       ui.startBtn.addEventListener('click', startGame);
       ui.retryBtn.addEventListener('click', startGame);
+      ui.titleBtn.addEventListener('click', goToTitle);
 
       ui.muteBtn.addEventListener('click', () => {
         audio.muted = !audio.muted;
