@@ -94,6 +94,9 @@
         <div class="bg-[#fff1d6] border border-[#f2c88b] text-[#9a5710] font-extrabold text-xs sm:text-sm px-2.5 py-1 rounded-full">
           Lv.<span id="levelValue">1</span>
         </div>
+        <div id="timerBadge" class="bg-[#e8f4ff] border border-[#9cc8f2] text-[#1c5d99] font-extrabold text-xs sm:text-sm px-2.5 py-1 rounded-full tabular-nums">
+          ⏱ <span id="timerValue">--</span>
+        </div>
       </div>
 
       <!-- Status Pill -->
@@ -151,6 +154,7 @@
             <div>👆 <b>長押し / スペースキー</b>：机の上で食べる</div>
             <div>🙌 <b>離す</b>：机の下に隠れて知らんぷり</div>
             <div>⚠️ <b>「？」が出たら注意！</b>「！」でアウト</div>
+            <div>⏱ <b>制限時間</b>は食べる時間の合計の2倍！</div>
           </div>
 
           <button id="startBtn" type="button"
@@ -227,6 +231,8 @@
       const ui = {
         hearts: document.getElementById('heartsDisplay'),
         level: document.getElementById('levelValue'),
+        timerBadge: document.getElementById('timerBadge'),
+        timer: document.getElementById('timerValue'),
         score: document.getElementById('scoreValue'),
         highScore: document.getElementById('highScoreValue'),
         statusBadge: document.getElementById('statusBadge'),
@@ -377,6 +383,10 @@
         level: 1,
         hearts: 3,
         snacksEatenTotal: 0,
+        timeLimit: 0, // seconds for this stage = 2x total eating time
+        timeRemaining: 0,
+        timeUpPending: false,
+        lastTimerShown: -2,
 
         // Plate & snacks for current level
         plate: [],
@@ -472,6 +482,14 @@
         ui.hearts.innerHTML = heartsStr;
 
         ui.level.textContent = String(state.level);
+        const shown = state.phase === PHASE.PLAYING ? Math.max(0, Math.ceil(state.timeRemaining)) : -1;
+        if (shown !== state.lastTimerShown) {
+          state.lastTimerShown = shown;
+          ui.timer.textContent = shown >= 0 ? String(shown) : '--';
+          const urgent = shown >= 0 && shown <= 5;
+          ui.timerBadge.className = 'font-extrabold text-xs sm:text-sm px-2.5 py-1 rounded-full tabular-nums border ' +
+            (urgent ? 'bg-[#ffe4e0] border-[#ef7363] text-[#b82516] pop-bounce' : 'bg-[#e8f4ff] border-[#9cc8f2] text-[#1c5d99]');
+        }
         ui.score.textContent = String(state.score);
 
         // Status badge
@@ -544,6 +562,9 @@
         state.plate = buildPlateForLevel(lvl);
         state.snackIndex = 0;
         state.snackProgress = 0;
+        state.timeLimit = state.plate.reduce((sum, s) => sum + s.duration, 0) * 2;
+        state.timeRemaining = state.timeLimit;
+        state.timeUpPending = false;
         state.ownerState = OWNER.SAFE;
         state.ownerTurn = 0;
         state.ownerTimer = rand(1.9, 2.8);
@@ -572,6 +593,28 @@
         }
       }
 
+      function triggerTimeUp() {
+        state.timeUpPending = true;
+        state.hearts -= 1;
+        state.isHolding = false;
+        state.guiltyTimer = 1.2;
+        state.screenShake = 10;
+        ui.eatBtn.classList.remove('pressed');
+        audio.playCaught();
+        addFloatText('時間切れ！', state.width * 0.5, state.height * 0.28, '#c92a2a', 34);
+        updateHUD();
+        setTimeout(() => {
+          if (state.phase !== PHASE.PLAYING) return;
+          if (state.hearts <= 0) {
+            endGame();
+          } else {
+            // Retry the same stage with a fresh plate and timer
+            state.dogPos = 0;
+            startLevel(state.level);
+          }
+        }, 1100);
+      }
+
       function endGame() {
         state.phase = PHASE.GAME_OVER;
         state.isHolding = false;
@@ -591,7 +634,7 @@
           ui.eatBtn.classList.remove('pressed');
           return;
         }
-        if (active && state.ownerState === OWNER.SCOLDING) return;
+        if (active && (state.ownerState === OWNER.SCOLDING || state.timeUpPending)) return;
         state.isHolding = active;
         ui.eatBtn.classList.toggle('pressed', active);
         if (active) audio.ensure();
@@ -772,6 +815,18 @@
             state.ownerTimer = rand(1.8, 2.6);
             updateHUD();
           }
+        }
+
+        // --- Stage Timer (pauses while being scolded) ---
+        if (!state.timeUpPending && state.ownerState !== OWNER.SCOLDING) {
+          state.timeRemaining -= dt;
+          if (state.timeRemaining <= 0) {
+            state.timeRemaining = 0;
+            updateHUD();
+            triggerTimeUp();
+            return;
+          }
+          updateHUD();
         }
 
         // --- Eating Mechanics ---
